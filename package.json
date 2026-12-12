@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "duel": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config vitest.live.config.mts --silent=false --reporter=verbose"
   },
   "dependencies": {
     "next": "16.5.1",
