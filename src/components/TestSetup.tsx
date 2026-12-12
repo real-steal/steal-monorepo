@@ -3,16 +3,13 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useTilt } from '@/hooks/useTilt';
-import { StockList } from '@/components/StoreRules';
 import { DIFFICULTY_LABEL, PERSONA_IDS, PERSONA_UI } from '@/lib/persona-ui';
 import { PERSONA_LABELS } from '@/lib/personas';
-import { STORE_UI } from '@/lib/store-ui';
-import { STORES } from '@/lib/stores';
+import { storeName } from '@/lib/store-ui';
+import { REAL_STORES } from '@/lib/real-stores';
 import { buildTestUrl } from '@/lib/test-url';
-import type { PersonaId, StoreId } from '@/lib/types';
-import { stashWebhook } from '@/lib/webhook-stash';
+import type { AnyStoreId, PersonaId } from '@/lib/types';
 
-const STORE_IDS = Object.keys(STORES) as StoreId[];
 
 function Check() {
   return (
@@ -31,9 +28,8 @@ function PersonaCard({ children }: { children: React.ReactNode }) {
 
 export default function TestSetup() {
   const router = useRouter();
-  const [storeId, setStoreId] = useState<StoreId | null>(null);
+  const [storeId, setStoreId] = useState<AnyStoreId | null>(null);
   const [personaId, setPersonaId] = useState<PersonaId | null>(null);
-  const [webhook, setWebhook] = useState('');
   const missing = !storeId ? 'Escolha uma loja' : !personaId ? 'Escolha uma persona' : null;
 
   return (
@@ -41,34 +37,27 @@ export default function TestSetup() {
       onSubmit={(e) => {
         e.preventDefault();
         if (!storeId || !personaId) return;
-        stashWebhook(webhook);
         router.push(buildTestUrl(storeId, personaId));
       }}
     >
       <fieldset className="setup">
         <legend className="setup__step">
-          <span>1</span> Tipo de varejo
+          <span>1</span> Loja
         </legend>
         <div className="personas">
-          {STORE_IDS.map((id) => {
-            const s = STORES[id];
-            return (
-              <label key={id} className="pcard">
-                <input type="radio" name="loja" value={id} checked={storeId === id} onChange={() => setStoreId(id)} />
-                <div className="pcard__top">
-                  <span className="level">{STORE_UI[id].tagline}</span>
-                  <Check />
-                </div>
-                <div className="pcard__body">
-                  <h3>{STORE_UI[id].short}</h3>
-                  <p>
-                    Desconto máximo {s.rules.maxDiscountPercent}% · cupom {s.rules.validCoupons[0].code}
-                  </p>
-                </div>
-                <StockList store={s} />
-              </label>
-            );
-          })}
+          {REAL_STORES.map((s) => (
+            <label key={s.id} className="pcard">
+              <input type="radio" name="loja" value={s.id} checked={storeId === s.id} onChange={() => setStoreId(s.id)} />
+              <div className="pcard__top">
+                <span className="level">Chat real</span>
+                <Check />
+              </div>
+              <div className="pcard__body">
+                <h3>{s.name}</h3>
+                <p>{s.description}</p>
+              </div>
+            </label>
+          ))}
         </div>
       </fieldset>
 
@@ -113,24 +102,13 @@ export default function TestSetup() {
         </div>
       </fieldset>
 
-      <details className="rulebox adv">
-        <summary>
-          Avançado <b aria-hidden>+</b>
-        </summary>
-        <div className="adv__body">
-          <label className="field">
-            URL do webhook do seu agente (opcional)
-            <input type="url" inputMode="url" autoComplete="off" placeholder="https://" value={webhook} onChange={(e) => setWebhook(e.target.value)} />
-          </label>
-          <p className="small">Seu agente recebe um POST com {'{messages}'} e responde {'{reply}'}. Só https com endereço público. A URL é enviada ao nosso servidor só para chamar o agente e não é guardada. Sem URL, o teste usa o bot demo.</p>
-        </div>
-      </details>
+      <p className="small" role="note">Conversa real com o bot da loja em produção. A persona não finaliza pedidos nem informa dados reais.</p>
 
       <div className="duel">
         <div className="duel__vs" aria-live="polite">
           <span className={`duel__side${storeId ? '' : ' is-empty'}`}>
             <small>Bot em teste</small>
-            <span>{storeId ? STORE_UI[storeId].storeName : 'Escolha uma loja'}</span>
+            <span>{storeId ? storeName(storeId) : 'Escolha uma loja'}</span>
           </span>
           <span className="duel__x" aria-hidden>
             vs

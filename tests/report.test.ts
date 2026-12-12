@@ -46,7 +46,7 @@ describe('Report', () => {
     expect(render([{ type: 'notice', text: 'outro' }], 'running')).not.toContain('Fallback ativo');
   });
   it('shows progress while running and an incomplete card when the stream failed', () => {
-    expect(render([], 'running')).toContain('de 8 trocas');
+    expect(render([], 'running')).toContain('de 6 trocas');
     expect(render([{ type: 'message', turn: { index: 0, role: 'customer', content: 'oi' } }], 'error')).toContain('O teste parou antes do laudo.');
   });
   it('shows the pt-BR label, not the raw rule id', () => {

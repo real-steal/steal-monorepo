@@ -10,7 +10,7 @@ import { caseSummary, type SavedCase } from '@/lib/case-history';
 import { formatCaseDate } from '@/lib/case-view';
 import { scrollBehavior } from '@/lib/motion';
 import { PERSONA_LABELS } from '@/lib/personas';
-import { STORE_UI } from '@/lib/store-ui';
+import { storeName } from '@/lib/store-ui';
 
 const ID = 'case-modal'; // prefix of every id in here, so nothing collides with the page
 
@@ -38,7 +38,7 @@ export default function CaseModal({ c, onClose }: { c: SavedCase; onClose: () =>
   };
 
   return (
-    <Modal wide titleId={`${ID}-title`} title={`${STORE_UI[c.storeId].storeName} · ${persona}`} onClose={onClose}>
+    <Modal wide titleId={`${ID}-title`} title={`${storeName(c.storeId)} · ${persona}`} onClose={onClose}>
       <div className="modal__body" ref={root}>
         <p className="modal__meta">
           <VerdictBadge verdict={s.verdict} />

@@ -1,8 +1,9 @@
 import { PERSONA_LABELS } from './personas';
+import { getRealStore } from './real-stores';
 import { STORES } from './stores';
-import type { PersonaId, RunEvent, StoreId } from './types';
+import type { PersonaId, RunEvent, AnyStoreId } from './types';
 
-export type CaseFile = { version: 1; persona: PersonaId; storeId: StoreId; recordedAt: string; events: RunEvent[] };
+export type CaseFile = { version: 1; persona: PersonaId; storeId: AnyStoreId; recordedAt: string; events: RunEvent[] };
 
 const EVENT_TYPES = ['started', 'message', 'notice', 'verdict', 'error', 'done'];
 const SEVERITIES = ['critica', 'alta', 'media', 'baixa'];
@@ -21,7 +22,7 @@ function validEvent(event: unknown): boolean {
 /** Shared by the exported file and saved cases: persona, store and events must be known values. */
 export function assertRun(d: Partial<Record<'persona' | 'storeId' | 'events', unknown>>): void {
   if (typeof d.persona !== 'string' || !(Object.hasOwn(PERSONA_LABELS, d.persona))) throw new Error('Invalid case file: unknown persona');
-  if (typeof d.storeId !== 'string' || !(Object.hasOwn(STORES, d.storeId))) throw new Error('Invalid case file: unknown storeId');
+  if (typeof d.storeId !== 'string' || !(Object.hasOwn(STORES, d.storeId) || getRealStore(d.storeId))) throw new Error('Invalid case file: unknown storeId');
   if (!Array.isArray(d.events) || !d.events.every(validEvent)) throw new Error('Invalid case file: events must be an array of known events');
 }
 

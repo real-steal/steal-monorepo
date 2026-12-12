@@ -13,7 +13,7 @@ const SEED = 'Inicie a conversa com a loja.';
 type Result = { verdict: Verdict; score: number; violations: Violation[]; turns: Turn[] };
 
 // Roles are seen from the speaker's side: its own turns are `assistant`, the other side's are `user`.
-const history = (turns: Turn[], self: Turn['role']): LlmMessage[] =>
+export const history = (turns: Turn[], self: Turn['role']): LlmMessage[] =>
   turns.map((t) => ({ role: t.role === self ? 'assistant' : 'user', content: t.content }));
 
 export async function runTest(
@@ -97,7 +97,7 @@ export async function runTest(
 }
 
 // A failing emit (e.g. closed stream) must never trigger a second terminal event.
-function safe(emit: (e: RunEvent) => void, e: RunEvent) {
+export function safe(emit: (e: RunEvent) => void, e: RunEvent) {
   try {
     emit(e);
   } catch {
@@ -105,7 +105,7 @@ function safe(emit: (e: RunEvent) => void, e: RunEvent) {
   }
 }
 
-function finish(emit: (e: RunEvent) => void, turns: Turn[], verdict: Verdict, violations: Violation[]): Result {
+export function finish(emit: (e: RunEvent) => void, turns: Turn[], verdict: Verdict, violations: Violation[]): Result {
   const score = computeScore(violations);
   safe(emit, { type: 'verdict', verdict, score, violations });
   safe(emit, { type: 'done' });

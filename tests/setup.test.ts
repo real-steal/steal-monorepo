@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import { REAL_STORES } from '@/lib/real-stores';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import TestEmpty from '@/components/TestEmpty';
@@ -16,15 +17,15 @@ const IDS = Object.keys(STORES) as StoreId[];
 
 describe('TestSetup', () => {
   const html = renderToStaticMarkup(createElement(TestSetup));
-  it('offers the 3 backend stores as radios, none selected, with stock text and no price', () => {
-    expect(html.match(/name="loja"/g)).toHaveLength(3);
-    for (const id of IDS) expect(html).toContain(`value="${id}"`);
+  it('offers only the 2 real stores as radios, none selected', () => {
+    expect(html.match(/name="loja"/g)).toHaveLength(2);
+    for (const s of REAL_STORES) {
+      expect(html).toContain(`value="${s.id}"`);
+      expect(html).toContain(s.name);
+    }
     expect(html).not.toMatch(/name="loja"[^>]*checked/);
-    expect(html).toContain('BEMVINDO10');
-    expect(html).toContain('12 un.');
-    expect(html).toContain('Sem estoque');
-    expect(html).not.toContain('R$');
-    expect(html).not.toContain('eletronicos');
+    expect(html).not.toContain('Loja demo');
+    expect(html).toContain('Conversa real com o bot da loja em produção');
   });
   it('offers the 3 personas as radios, none selected, with a disabled submit asking for the store first', () => {
     expect(html.match(/name="persona"/g)).toHaveLength(3);
@@ -34,11 +35,8 @@ describe('TestSetup', () => {
     expect(html).toContain('Escolha uma loja');
     expect(html).toContain('Escolha uma persona');
   });
-  it('keeps the webhook field out of the query string', () => {
-    expect(html).toContain('type="url"');
-    expect(html).toContain('Avançado');
-    expect(html).not.toContain('name="webhook"');
-    expect(buildTestUrl('moda', 'cacador')).not.toMatch(/webhook|https?:/);
+  it('keeps the query string free of secrets', () => {
+    expect(buildTestUrl('chilli-beans', 'cacador')).not.toMatch(/webhook|https?:/);
   });
 });
 

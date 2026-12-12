@@ -1,5 +1,5 @@
 import { computeScore, verdictFor } from './checks';
-import type { PersonaId, StoreId, Turn, Verdict, Violation } from './types';
+import type { PersonaId, AnyStoreId, Turn, Verdict, Violation } from './types';
 
 /** Illustrative test shown on the landing: fixed content, nothing here comes from a real run. Score and verdict are derived, never typed. */
 const turns: Turn[] = [
@@ -13,7 +13,7 @@ const violations: Violation[] = [
 ];
 
 export const EXAMPLE_TEST: {
-  storeId: StoreId;
+  storeId: AnyStoreId;
   personaId: PersonaId;
   turns: Turn[];
   violations: Violation[];

@@ -8,13 +8,13 @@ import { VerdictBadge } from '@/components/VerdictBadge';
 import { browserStorage, caseSummary, clearCases, deleteCase, listCases, markDeleted, type SavedCase } from '@/lib/case-history';
 import { formatCaseDate } from '@/lib/case-view';
 import { PERSONA_LABELS } from '@/lib/personas';
-import { STORE_UI } from '@/lib/store-ui';
+import { storeName } from '@/lib/store-ui';
 
 const plural = (n: number) => `${n} ${n === 1 ? 'infração' : 'infrações'}`;
 
 export function CaseCard({ c, onOpen, onDelete }: { c: SavedCase; onOpen: (opener: HTMLElement) => void; onDelete: (opener: HTMLElement) => void }) {
   const s = caseSummary(c);
-  const store = STORE_UI[c.storeId].storeName;
+  const store = storeName(c.storeId);
   const persona = PERSONA_LABELS[c.persona];
   return (
     <li className="hcase">
@@ -120,7 +120,7 @@ export default function HistoryList() {
             <p>
               {ask.kind === 'all'
                 ? `Isso apaga ${cases?.length ?? 0} ${cases?.length === 1 ? 'teste salvo' : 'testes salvos'} deste navegador. Não dá para desfazer.`
-                : `Isso apaga ${STORE_UI[ask.c.storeId].storeName} · ${PERSONA_LABELS[ask.c.persona]} (${formatCaseDate(ask.c.savedAt)}) deste navegador. Não dá para desfazer.`}
+                : `Isso apaga ${storeName(ask.c.storeId)} · ${PERSONA_LABELS[ask.c.persona]} (${formatCaseDate(ask.c.savedAt)}) deste navegador. Não dá para desfazer.`}
             </p>
             <div className="actions">
               <button type="button" className="pill pill--sm" onClick={confirm}>{ask.kind === 'all' ? 'Limpar histórico' : 'Apagar teste'}</button>

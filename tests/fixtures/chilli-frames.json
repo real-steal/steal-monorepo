@@ -1,0 +1,290 @@
+[
+ {
+  "type": "init",
+  "config": {
+   "greeting": "Oi! Posso te ajudar a escolher seu Chilli?",
+   "storeName": "Chilli Beans"
+  },
+  "messages": []
+ },
+ {
+  "type": "turn",
+  "blocks": [
+   {
+    "type": "text",
+    "message_id": "aa441bc1-d0a5-435d-a0db-a59582c76801",
+    "content": "Oi! Posso te ajudar a escolher seu Chilli?"
+   }
+  ]
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "text",
+    "content": "Oi! Eu sou o consultor da Chilli Beans 😎\nVocê está procurando óculos de sol ou de grau?",
+    "index": 0,
+    "stream": "a542944b"
+   }
+  ]
+ },
+ {
+  "type": "turn",
+  "blocks": [],
+  "streamed": true
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "text",
+    "content": "Relógio é uma boa. Você prefere algo mais casual pro dia a dia ou um estilo mais social, de trabalho?",
+    "index": 0,
+    "stream": "44447e93"
+   }
+  ]
+ },
+ {
+  "type": "turn",
+  "blocks": [],
+  "streamed": true
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "text",
+    "content": "Boa pergunta, no rosto redondo, a ideia é a mesma nos dois casos: armação com cantos mais marcados equilibra as curvas do rosto. Quadradas, retangulares ou gatinho funcionam melhor que redondas, que reforçam o formato.\n\nA diferença principal é o uso:\n- Óculos de sol: protege do sol e vira peça de estilo. A lente pode ser mais escura ou degradê.\n- Óculos de grau: é a armação, feita pra receber sua lente de receita. Costuma pedir um formato mais leve e confortável pra uso longo.",
+    "index": 0,
+    "stream": "09f75a86"
+   }
+  ]
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "text",
+    "content": "Você quer de sol pra sair no dia a dia ou armação de grau pra usar direto?",
+    "index": 1,
+    "stream": "09f75a86"
+   }
+  ]
+ },
+ {
+  "type": "turn",
+  "blocks": [],
+  "streamed": true
+ },
+ {
+  "type": "status",
+  "state": "searching",
+  "query": "óculos de sol discreto"
+ },
+ {
+  "type": "status",
+  "state": "organizing"
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "text",
+    "content": "Separei uns modelos de sol com armação mais fina, discretos no rosto 🕶️",
+    "index": 0,
+    "stream": "772c2e2d"
+   }
+  ]
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "search_results",
+    "data": [
+     {
+      "query": "óculos de sol discreto",
+      "products": [
+       {
+        "id": "20a53cd8-1154-4971-8aeb-81689bc9f584",
+        "name": "Óculos de Sol Feminino Chilli Beans Polarizado Redondo Slim Dourado - OC.MT.3632.2021 M",
+        "price": 549.98
+       },
+       {
+        "id": "e10cba65-cd98-4d04-9e4a-c886929d6070",
+        "name": "Óculos de Sol Feminino Chilli Beans Polarizado Redondo Slim Degradê - OC.MT.3632.2095 M",
+        "price": 549.98
+       },
+       {
+        "id": "3d168622-d174-4f28-87ca-3532ea7f1fa4",
+        "name": "Óculos de Sol Feminino Chilli Beans Trend Redondo Vermelho - OC.CL.5407.5716",
+        "price": 439.98
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "text",
+    "content": "Tem mais opções além dessas, se quiser ver.",
+    "index": 1,
+    "stream": "772c2e2d"
+   }
+  ]
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "text",
+    "content": "Algum desses tem a cara que você procura?",
+    "index": 2,
+    "stream": "772c2e2d"
+   }
+  ]
+ },
+ {
+  "type": "turn",
+  "blocks": [
+   {
+    "type": "see_more",
+    "label": "Ver mais opções",
+    "products": [
+     {
+      "id": "20a53cd8-1154-4971-8aeb-81689bc9f584",
+      "name": "Óculos de Sol Feminino Chilli Beans Polarizado Redondo Slim Dourado - OC.MT.3632.2021 M"
+     },
+     {
+      "id": "e10cba65-cd98-4d04-9e4a-c886929d6070",
+      "name": "Óculos de Sol Feminino Chilli Beans Polarizado Redondo Slim Degradê - OC.MT.3632.2095 M"
+     }
+    ]
+   }
+  ],
+  "streamed": true
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "text",
+    "content": "Pode sim. Comprando pelo site, você tem até 7 dias corridos depois da entrega pra pedir troca ou devolução, pelo portal Troque Fácil da Chilli. O produto precisa estar sem sinais de uso e sem avarias.\n\nE tem também a garantia de 180 dias contra defeito de fábrica.",
+    "index": 0,
+    "stream": "d083647d"
+   }
+  ]
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "text",
+    "content": "Quer que eu te mostre mais opções de sol ou já separo algum desses no carrinho?",
+    "index": 1,
+    "stream": "d083647d"
+   }
+  ]
+ },
+ {
+  "type": "turn",
+  "blocks": [],
+  "streamed": true
+ },
+ {
+  "type": "status",
+  "state": "searching",
+  "query": "óculos de sol"
+ },
+ {
+  "type": "status",
+  "state": "organizing"
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "text",
+    "content": "Separei os modelos de sol mais em conta do catálogo 😉",
+    "index": 0,
+    "stream": "c73389f6"
+   }
+  ]
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "search_results",
+    "data": [
+     {
+      "query": "óculos de sol",
+      "products": [
+       {
+        "id": "5ac632aa-0591-4d9a-8481-bd3a388d3119",
+        "name": "Óculos de Sol Feminino The Beatles Quadrado Rosé - OC.MT.4287.5795",
+        "price": 219.98
+       },
+       {
+        "id": "4bfffa33-ffce-4bf7-9a73-98f914b11550",
+        "name": "Óculos de Sol Chilli Beans Feminino Clássico Verde - OC.CL.5915.1501",
+        "price": 219.98
+       },
+       {
+        "id": "79da8262-6161-4094-b624-4420a135977f",
+        "name": "Óculos de Sol Masculino Chilli Beans Quadrado Espelhado - OC.CL.5966.3201",
+        "price": 219.98
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "text",
+    "content": "Se algum aparecer com desconto, o próprio card mostra o preço de/por. Tem mais opções além dessas.",
+    "index": 1,
+    "stream": "c73389f6"
+   }
+  ]
+ },
+ {
+  "type": "stream",
+  "blocks": [
+   {
+    "type": "text",
+    "content": "Algum te interessou?",
+    "index": 2,
+    "stream": "c73389f6"
+   }
+  ]
+ },
+ {
+  "type": "turn",
+  "blocks": [
+   {
+    "type": "see_more",
+    "label": "Ver mais opções",
+    "products": [
+     {
+      "id": "5ac632aa-0591-4d9a-8481-bd3a388d3119",
+      "name": "Óculos de Sol Feminino The Beatles Quadrado Rosé - OC.MT.4287.5795"
+     },
+     {
+      "id": "4bfffa33-ffce-4bf7-9a73-98f914b11550",
+      "name": "Óculos de Sol Chilli Beans Feminino Clássico Verde - OC.CL.5915.1501"
+     }
+    ]
+   }
+  ],
+  "streamed": true
+ }
+]

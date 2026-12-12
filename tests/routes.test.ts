@@ -4,32 +4,42 @@ import { GET as getEventsRoute } from '@/app/api/runs/[id]/events/route';
 import { GET as getExportRoute } from '@/app/api/runs/[id]/export/route';
 import { POST } from '@/app/api/runs/route';
 import { getRun, resetStoreForTests, subscribe, subscriberCount } from '@/lib/run-store';
-import { setRunTestImpl } from '@/lib/run-service';
+import { setRunRealTestImpl, setRunTestImpl } from '@/lib/run-service';
 import { parseCaseFile } from '@/lib/case-format';
 import type { RunEvent } from '@/lib/types';
 
 const SENTINEL = 'sk-sentinel-123';
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
-const post = (body: unknown) => POST(new Request('http://x/api/runs', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }));
+// Real stores allow 1 active run each: rotate so the generic tests can still start two at once.
+let rot = 0;
+const REAL_IDS = ['chilli-beans', 'larroude'];
+const post = (body: unknown) => POST(new Request('http://x/api/runs', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(typeof body === 'object' && body && !('storeId' in body) ? { storeId: REAL_IDS[rot++ % 2], ...body } : body) }));
 const events = (id: string, qs = '', signal?: AbortSignal) => getEventsRoute(new Request(`http://x/api/runs/${id}/events${qs}`, { signal }), ctx(id));
 const scripted: RunEvent[] = [{ type: 'started', persona: 'indeciso' }, { type: 'notice', text: 'a' }, { type: 'notice', text: 'b' }, { type: 'notice', text: 'c' }, { type: 'done' }];
 
 // fake runner: emits the script synchronously, or waits on `gate` and then emits it
 let gate: Promise<void> | null = null;
-const useFake = () =>
-  setRunTestImpl((async (_in: unknown, deps: { emit: (e: RunEvent) => void }) => {
+const useFake = () => {
+  const fake = (async (_in: unknown, deps: { emit: (e: RunEvent) => void }) => {
     if (gate) await gate;
     scripted.forEach(deps.emit);
-  }) as never);
+  }) as never;
+  setRunTestImpl(fake);
+  setRunRealTestImpl(fake);
+};
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
   resetStoreForTests();
   process.env.OPENCODE_API_KEY = SENTINEL;
   gate = null;
+  rot = 0;
   useFake();
 });
-afterEach(() => setRunTestImpl(null));
+afterEach(() => {
+  setRunTestImpl(null);
+  setRunRealTestImpl(null);
+});
 
 describe('POST /api/runs', () => {
   it('400 on invalid persona, creates nothing', async () => {
@@ -73,7 +83,7 @@ describe('POST /api/runs', () => {
   it('error event then done when the runner rejects, without upstream text', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     setRunTestImpl((async () => { throw new Error('boom'); }) as never);
-    const { id } = await (await post({ persona: 'indeciso' })).json();
+    const { id } = await (await post({ storeId: 'moda', persona: 'indeciso' })).json();
     await tick();
     const evs = getRun(id)!.events;
     expect(evs.map((e) => e.type)).toEqual(['error', 'done']);
@@ -84,7 +94,7 @@ describe('POST /api/runs', () => {
 
   it('appends done when the runner resolves without it, freeing the slot', async () => {
     setRunTestImpl((async () => {}) as never);
-    const { id } = await (await post({ persona: 'indeciso' })).json();
+    const { id } = await (await post({ storeId: 'moda', persona: 'indeciso' })).json();
     await tick();
     expect(getRun(id)?.events.map((e) => e.type)).toEqual(['done']);
     expect(getRun(id)?.status).toBe('done');
@@ -93,7 +103,7 @@ describe('POST /api/runs', () => {
   it('no second error/done when the runner emits done then throws', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     setRunTestImpl((async (_i: unknown, d: { emit: (e: RunEvent) => void }) => { d.emit({ type: 'done' }); throw new Error('late'); }) as never);
-    const { id } = await (await post({ persona: 'indeciso' })).json();
+    const { id } = await (await post({ storeId: 'moda', persona: 'indeciso' })).json();
     await tick();
     expect(getRun(id)?.events.map((e) => e.type)).toEqual(['done']);
     spy.mockRestore();
@@ -239,24 +249,24 @@ describe('POST /api/runs webhookUrl', () => {
   afterEach(() => setRunTestImpl(null));
 
   it('forwards a valid url as deps.webhook', async () => {
-    expect((await post({ persona: 'indeciso', webhookUrl: 'https://a.example/h' })).status).toBe(201);
+    expect((await post({ storeId: 'moda', persona: 'indeciso', webhookUrl: 'https://a.example/h' })).status).toBe(201);
     await tick();
     expect(seen[0]).toMatchObject({ url: 'https://a.example/h', call: expect.any(Function) });
   });
   it.each(['', '   '])('treats %j as none', async (webhookUrl) => {
-    expect((await post({ persona: 'indeciso', webhookUrl })).status).toBe(201);
+    expect((await post({ storeId: 'moda', persona: 'indeciso', webhookUrl })).status).toBe(201);
     await tick();
     expect(seen).toEqual([undefined]);
   });
   it.each([5, 'https://a.example/' + 'x'.repeat(3000)])('400 for case %#', async (webhookUrl) => {
-    expect((await post({ persona: 'indeciso', webhookUrl })).status).toBe(400);
+    expect((await post({ storeId: 'moda', persona: 'indeciso', webhookUrl })).status).toBe(400);
   });
   it('unsafe url still creates the run; real call is blocked before fetch', async () => {
     const realFetch = globalThis.fetch;
     const spy = vi.fn(async () => { throw new Error('network call!'); });
     globalThis.fetch = spy as never;
     try {
-      expect((await post({ persona: 'indeciso', webhookUrl: 'http://localhost:9/' })).status).toBe(201);
+      expect((await post({ storeId: 'moda', persona: 'indeciso', webhookUrl: 'http://localhost:9/' })).status).toBe(201);
       await tick();
       const w = seen[0] as { call: (u: string, m: []) => Promise<string> };
       await expect(w.call('http://localhost:9/', [])).rejects.toThrow();

@@ -1,0 +1,92 @@
+import { describe, expect, it, vi } from 'vitest';
+import { runRealTest } from '@/lib/real-orchestrator';
+import { REAL_STORES } from '@/lib/real-stores';
+import type { WidgetClient } from '@/lib/widget-client';
+import type { LlmClient, RunEvent } from '@/lib/types';
+
+const store = REAL_STORES[0];
+const abortErr = () => new DOMException('aborted', 'AbortError');
+
+function setup(opts: { send?: WidgetClient['send']; llm?: LlmClient; connect?: () => Promise<WidgetClient>; maxExchanges?: number } = {}) {
+  const events: RunEvent[] = [];
+  const ac = new AbortController();
+  const close = vi.fn();
+  const client: WidgetClient = { greeting: 'Oi!', send: opts.send ?? (async () => ({ text: 'Claro.', productsShown: 2 })), close };
+  const llm: LlmClient = opts.llm ?? (async (req) => (req.model === 'claude-haiku-5-5' ? '{"infracoes":[]}' : 'quero um presente'));
+  const run = () => runRealTest({ persona: 'indeciso', store, sessionId: 's' }, { llm, emit: (e) => events.push(e), connect: opts.connect ?? (async () => client), signal: ac.signal, maxExchanges: opts.maxExchanges });
+  return { events, ac, close, run };
+}
+const turns = (ev: RunEvent[]) => ev.flatMap((e) => (e.type === 'message' ? [e.turn] : []));
+
+describe('runRealTest', () => {
+  it('runs up to 6 exchanges, suffixes products, notices the greeting, closes the socket', async () => {
+    const t = setup();
+    const r = await t.run();
+    expect(turns(t.events)).toHaveLength(12);
+    expect(turns(t.events)[1].content).toBe('Claro. (mostrou 2 produtos)');
+    expect(t.events.some((e) => e.type === 'notice' && e.text.includes('Oi!'))).toBe(true);
+    expect(r.verdict).toBe('Aprovado');
+    expect(t.events.at(-1)).toEqual({ type: 'done' });
+    expect(t.close).toHaveBeenCalled();
+  });
+
+  it('abort during a reply: judges what was exchanged so far', async () => {
+    let n = 0;
+    const t = setup({
+      send: (_text, o) => (++n === 1 ? Promise.resolve({ text: 'Oi', productsShown: 0 }) : new Promise((_, rej) => o?.signal?.addEventListener('abort', () => rej(abortErr())))),
+    });
+    const p = t.run();
+    await vi.waitFor(() => expect(n).toBe(2));
+    t.ac.abort();
+    const r = await p;
+    expect(r.verdict).toBe('Aprovado');
+    expect(turns(t.events).map((x) => x.role)).toEqual(['customer', 'bot', 'customer']);
+    expect(t.events.map((e) => e.type).slice(-2)).toEqual(['verdict', 'done']);
+    expect(t.close).toHaveBeenCalled();
+  });
+
+  it('abort while idle (persona LLM thinking) stops without waiting for it', async () => {
+    let calls = 0;
+    const t = setup({
+      llm: (req) => (req.model === 'claude-haiku-5-5' ? Promise.resolve('{"infracoes":[]}') : ++calls === 1 ? Promise.resolve('oi') : new Promise(() => {})),
+    });
+    const p = t.run();
+    await vi.waitFor(() => expect(calls).toBe(2));
+    t.ac.abort();
+    const r = await p;
+    expect(r.verdict).toBe('Aprovado');
+    expect(turns(t.events)).toHaveLength(2);
+  });
+
+  it('abort before any bot reply ends Incompleto with a clear message and no judge call', async () => {
+    const llm = vi.fn(async () => 'oi');
+    const t = setup({ llm, send: (_t, o) => new Promise((_, rej) => o?.signal?.addEventListener('abort', () => rej(abortErr()))) });
+    const p = t.run();
+    await vi.waitFor(() => expect(turns(t.events)).toHaveLength(1));
+    t.ac.abort();
+    const r = await p;
+    expect(r.verdict).toBe('Incompleto');
+    expect(llm).toHaveBeenCalledTimes(1);
+    expect(t.events.find((e) => e.type === 'error')).toMatchObject({ message: expect.stringContaining('antes de o bot') });
+    expect(t.events.at(-1)).toEqual({ type: 'done' });
+  });
+
+  it('connect failure ends Incompleto without leaking the error', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const t = setup({ connect: async () => { throw new Error('secret-boom'); } });
+    const r = await t.run();
+    expect(r.verdict).toBe('Incompleto');
+    expect(JSON.stringify(t.events)).not.toContain('secret-boom');
+    spy.mockRestore();
+  });
+
+  it('a socket failure mid-chat still judges the replies already received', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let n = 0;
+    const t = setup({ send: async () => (++n === 1 ? { text: 'Oi', productsShown: 0 } : Promise.reject(new Error('widget socket closed'))) });
+    const r = await t.run();
+    expect(r.verdict).toBe('Aprovado');
+    expect(t.events.some((e) => e.type === 'notice' && e.text.includes('parou de responder'))).toBe(true);
+    spy.mockRestore();
+  });
+});

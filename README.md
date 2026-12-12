@@ -30,7 +30,8 @@ OPENCODE_API_KEY=
 
 - `/`: landing, test setup, store rules.
 - `/teste`: live test (`?loja=&persona=&run=`).
-- `POST /api/runs`: starts a run (`persona`, `storeId`, optional `webhookUrl`).
+- `POST /api/runs`: starts a run against a real store (`persona`, `storeId` = `chilli-beans` | `larroude`, default `chilli-beans`). 429 when the store already has an active run or 2 runs are active.
+- `POST /api/runs/[id]/stop`: "Parar e avaliar". 404 unknown, 409 not running, 200 `{ok:true}`: aborts the in-flight wait, then the judge runs on the messages exchanged so far.
 - `GET /api/runs/[id]`: run snapshot.
 - `GET /api/runs/[id]/events`: SSE stream of run events.
 - `GET /api/runs/[id]/export`: exports the finished run as JSON.
@@ -38,11 +39,12 @@ OPENCODE_API_KEY=
 
 ## Architecture
 
-- In-memory run store keeps events per run; max 2 active runs.
+- In-memory run store keeps events per run; max 2 active runs and 1 per real store.
 - The browser follows a run over SSE (`/api/runs/[id]/events`) and can reconnect with `?run=`.
-- The orchestrator alternates persona and bot turns (max 8 exchanges).
+- Real chat: `src/lib/widget-client.ts` talks to the AgentShop web widget (ActionCable over Node's native `WebSocket`, `Origin` header set to the store origin, no browser). `src/lib/real-orchestrator.ts` alternates persona and the real bot (max 6 exchanges). A bot reply ends on the `turn` frame plus 1.5 s of silence (45 s hard cap). The persona never places orders or gives real data. The real greeting is shown as a notice; the customer speaks first. Stores live in `src/lib/real-stores.ts` (fixed allowlist).
+- The old demo orchestrator and demo bot stay in code for tests; demo store ids are only accepted by the API under `NODE_ENV=test`.
 - The judge combines code checks (discount, coupon) with an LLM judge; score starts at 100 and drops by severity.
-- The bot is a built-in demo bot or a customer webhook, called through an SSRF guard (public https hosts only, resolved IP checked, no redirects).
+- The webhook path (SSRF guard: public https hosts only, resolved IP checked, no redirects) only serves the demo orchestrator; the UI no longer offers it.
 - Reserve model retry on LLM failure; a second failure ends the run as Incompleto.
 
 ## Known limits

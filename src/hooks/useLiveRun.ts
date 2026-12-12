@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useRunStream } from '@/hooks/useRunStream';
 import { effectiveRun, NOT_FOUND, planStart, postRun } from '@/lib/live-start';
 import { PERSONA_LABELS } from '@/lib/personas';
+import { getRealStore } from '@/lib/real-stores';
 import { getStore } from '@/lib/stores';
-import type { PersonaId, RunEvent, StoreId } from '@/lib/types';
+import type { PersonaId, RunEvent, AnyStoreId } from '@/lib/types';
 
-type Input = { storeId: StoreId; personaId: PersonaId; runId?: string; attempt: number; takeWebhook: () => string | undefined };
-type Result = { events: RunEvent[]; status: 'idle' | 'running' | 'done' | 'error'; runId: string | null; problem: string | null; storeId: StoreId; personaId: PersonaId };
+type Input = { storeId: AnyStoreId; personaId: PersonaId; runId?: string; attempt: number; takeWebhook: () => string | undefined };
+type Result = { events: RunEvent[]; status: 'idle' | 'running' | 'done' | 'error'; runId: string | null; problem: string | null; storeId: AnyStoreId; personaId: PersonaId };
 
 /**
  * One live test: starts a run on mount, or reconnects when `runId` is given on the first attempt.
@@ -19,7 +20,7 @@ export function useLiveRun({ storeId, personaId, runId: runParam, attempt, takeW
   const plan = planStart({ runParam, attempt });
   const [runId, setRunId] = useState<string | null>(plan === 'reconnect' ? runParam! : null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [actual, setActual] = useState<{ storeId: StoreId; personaId: PersonaId } | null>(null);
+  const [actual, setActual] = useState<{ storeId: AnyStoreId; personaId: PersonaId } | null>(null);
   const started = useRef(false);
   const alive = useRef(false);
   const stream = useRunStream(runId);
@@ -42,8 +43,8 @@ export function useLiveRun({ storeId, personaId, runId: runParam, attempt, takeW
             if (!res.ok) return;
             // The run is the source of truth when the URL was edited by hand.
             const snap: { persona?: unknown; storeId?: unknown } = await res.json();
-            if (alive.current && typeof snap.persona === 'string' && Object.hasOwn(PERSONA_LABELS, snap.persona) && typeof snap.storeId === 'string' && getStore(snap.storeId))
-              setActual({ personaId: snap.persona as PersonaId, storeId: snap.storeId as StoreId });
+            if (alive.current && typeof snap.persona === 'string' && Object.hasOwn(PERSONA_LABELS, snap.persona) && typeof snap.storeId === 'string' && (getRealStore(snap.storeId) || getStore(snap.storeId)))
+              setActual({ personaId: snap.persona as PersonaId, storeId: snap.storeId as AnyStoreId });
           })
           .catch(() => {});
       } else {

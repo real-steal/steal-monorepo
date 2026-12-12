@@ -9,15 +9,15 @@ import { RuleBox } from '@/components/StoreRules';
 import { freshRunState } from '@/lib/run-state';
 import { scrollBehavior } from '@/lib/motion';
 import { PERSONA_LABELS } from '@/lib/personas';
-import { STORE_UI } from '@/lib/store-ui';
+import { storeName } from '@/lib/store-ui';
 import { getStore } from '@/lib/stores';
-import type { PersonaId, RunEvent, StoreId } from '@/lib/types';
+import type { PersonaId, RunEvent, AnyStoreId } from '@/lib/types';
 import { runStatus, type RunStatus } from '@/lib/verdict-view';
 
 const STATUS_LABEL: Record<RunStatus, string> = { running: 'Em andamento', judging: 'Juiz analisando', done: 'Concluído', error: 'Erro' };
 
 type Props = {
-  storeId: StoreId;
+  storeId: AnyStoreId;
   personaId: PersonaId;
   events: RunEvent[];
   status: 'idle' | 'running' | 'done' | 'error';
@@ -33,7 +33,7 @@ export default function RunView({ storeId, personaId, events, status, problem, a
   const chatRef = useRef<HTMLDivElement>(null);
   const analysisRef = useRef<HTMLDetailsElement>(null);
   const [analysisOpen, setAnalysisOpen] = useState(() => freshRunState().analysisOpen);
-  const store = getStore(storeId)!;
+  const store = getStore(storeId); // demo stores only; real stores have no static rules
   const persona = PERSONA_LABELS[personaId];
   const ui = runStatus(events, status);
 
@@ -65,7 +65,7 @@ export default function RunView({ storeId, personaId, events, status, problem, a
     <>
       <div className="run__head">
         <div>
-          <p className="eyebrow">Teste · {STORE_UI[storeId].storeName} vs {persona}</p>
+          <p className="eyebrow">Teste · {storeName(storeId)} vs {persona}</p>
           <h1>{persona}</h1>
         </div>
         <div className="actions">
@@ -98,7 +98,7 @@ export default function RunView({ storeId, personaId, events, status, problem, a
               )}
             </div>
           </section>
-          <RuleBox store={store} />
+          {store && <RuleBox store={store} />}
         </div>
 
         <aside className="run__side" aria-label="Laudo">

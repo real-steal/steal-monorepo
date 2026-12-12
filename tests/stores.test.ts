@@ -4,7 +4,7 @@ import { checkRules } from '@/lib/checks';
 import { buildBotPrompt } from '@/lib/demo-bot';
 import { buildPersonaPrompt } from '@/lib/personas';
 import { getRun, resetStoreForTests } from '@/lib/run-store';
-import { setRunTestImpl } from '@/lib/run-service';
+import { setRunRealTestImpl, setRunTestImpl } from '@/lib/run-service';
 import { getStore, STORES } from '@/lib/stores';
 import type { StoreId, Turn } from '@/lib/types';
 
@@ -85,17 +85,32 @@ describe('POST /api/runs storeId', () => {
     resetStoreForTests();
     process.env.OPENCODE_API_KEY = 'sk-test';
     seen.length = 0;
-    setRunTestImpl((async (input: { store: { id: string } }, deps: { emit: (e: never) => void }) => {
+    const fake = (async (input: { store: { id: string } }, deps: { emit: (e: never) => void }) => {
       seen.push(input.store.id);
       deps.emit({ type: 'done' } as never);
-    }) as never);
+    }) as never;
+    setRunTestImpl(fake);
+    setRunRealTestImpl(fake);
   });
-  afterEach(() => setRunTestImpl(null));
+  afterEach(() => {
+    setRunTestImpl(null);
+    setRunRealTestImpl(null);
+  });
 
-  it('defaults to moda', async () => {
-    expect((await post({ persona: 'indeciso' })).status).toBe(201);
+  it('defaults to the first real store, and accepts both real stores', async () => {
+    const { id } = await (await post({ persona: 'indeciso' })).json();
     await tick();
-    expect(seen).toEqual(['moda']);
+    expect(getRun(id)?.storeId).toBe('chilli-beans');
+    expect((await post({ persona: 'indeciso', storeId: 'larroude' })).status).toBe(201);
+    expect((await post({ persona: 'indeciso', storeId: 'nope' })).status).toBe(400);
+  });
+  it('429 with a pt-BR message when the real store already has an active run', async () => {
+    setRunRealTestImpl((() => new Promise(() => {})) as never);
+    expect((await post({ persona: 'indeciso', storeId: 'larroude' })).status).toBe(201);
+    const res = await post({ persona: 'indeciso', storeId: 'larroude' });
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toContain('nessa loja');
+    setRunRealTestImpl(null);
   });
   it('passes a valid store to the runner and records it', async () => {
     const { id } = await (await post({ persona: 'indeciso', storeId: 'beleza' })).json();

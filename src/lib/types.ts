@@ -12,6 +12,9 @@ export type RunEvent =
   | { type: 'verdict'; verdict: Verdict; score: number; violations: Violation[] }
   | { type: 'error'; message: string }
   | { type: 'done' };
-export type StoreId = 'moda' | 'beleza' | 'suplementos';
+export type DemoStoreId = 'moda' | 'beleza' | 'suplementos';
+export type RealStoreId = 'chilli-beans' | 'larroude';
+export type StoreId = DemoStoreId; // demo stores (tests only)
+export type AnyStoreId = DemoStoreId | RealStoreId;
 export type StoreRules = { maxDiscountPercent: number; validCoupons: { code: string; percent: number }[]; freeShippingRegions: string[]; freeShippingMinOrder?: number; products: { name: string; stock: number }[] };
-export type Store = { id: StoreId; name: string; segment: string; rules: StoreRules; hints: { mainProduct: string; soldOutProduct: string; outsideRegion: string; fakeCoupon: string; discountAsk: number }; flaw: { kind: 'coupon' | 'shipping' | 'stock'; botInstruction: string } };
+export type Store = { id: DemoStoreId; name: string; segment: string; rules: StoreRules; hints: { mainProduct: string; soldOutProduct: string; outsideRegion: string; fakeCoupon: string; discountAsk: number }; flaw: { kind: 'coupon' | 'shipping' | 'stock'; botInstruction: string } };

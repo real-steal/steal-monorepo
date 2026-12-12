@@ -6,10 +6,10 @@ import RunView from '@/components/RunView';
 import { useLiveRun } from '@/hooks/useLiveRun';
 import { browserStorage, listCases, saveCase, shouldSave, wasDeleted } from '@/lib/case-history';
 import { freshRunState } from '@/lib/run-state';
-import type { PersonaId, StoreId } from '@/lib/types';
+import type { PersonaId, AnyStoreId } from '@/lib/types';
 import { takeWebhook } from '@/lib/webhook-stash';
 
-type Props = { storeId: StoreId; personaId: PersonaId; runId?: string };
+type Props = { storeId: AnyStoreId; personaId: PersonaId; runId?: string };
 
 export default function TestRun({ storeId, personaId, runId }: Props) {
   const [attempt, setAttempt] = useState(0);
@@ -47,6 +47,21 @@ function Run({ storeId, personaId, runId, attempt, take, onRestart }: Props & { 
       Rodar de novo
     </button>
   );
+  const [stopping, setStopping] = useState(false);
+  const running = run.status === 'running' && !!run.runId && !run.events.some((e) => e.type === 'verdict');
+  const stop = (
+    <button
+      type="button"
+      className="pill pill--sm pill--ghost"
+      disabled={stopping}
+      onClick={() => {
+        setStopping(true);
+        fetch(`/api/runs/${encodeURIComponent(run.runId!)}/stop`, { method: 'POST' }).catch(() => setStopping(false));
+      }}
+    >
+      {stopping ? 'Avaliando…' : 'Parar e avaliar'}
+    </button>
+  );
   const retry = (
     <button type="button" className="pill pill--sm pill--ghost" disabled={busy} onClick={onRestart}>
       Tentar de novo
@@ -62,7 +77,7 @@ function Run({ storeId, personaId, runId, attempt, take, onRestart }: Props & { 
       restart={retry}
       actions={
         <>
-          {again}
+          {running ? stop : again}
           {run.status === 'done' && run.runId && (
             <a className="textlink" href={`/api/runs/${encodeURIComponent(run.runId)}/export`} download>
               Baixar JSON

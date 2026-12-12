@@ -1,8 +1,8 @@
 import { assertRun } from './case-format';
-import type { PersonaId, RunEvent, Severity, StoreId, Verdict } from './types';
+import type { PersonaId, RunEvent, Severity, AnyStoreId, Verdict } from './types';
 
 /** A finished live test kept in this browser. Metrics are derived from `events`; the webhook URL is never part of it. */
-export type SavedCase = { version: 1; id: string; savedAt: string; persona: PersonaId; storeId: StoreId; events: RunEvent[] };
+export type SavedCase = { version: 1; id: string; savedAt: string; persona: PersonaId; storeId: AnyStoreId; events: RunEvent[] };
 export type CaseStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export const CASES_KEY = 'steal.cases.v1';

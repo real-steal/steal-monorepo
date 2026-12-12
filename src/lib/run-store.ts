@@ -1,15 +1,22 @@
-import type { PersonaId, RunEvent, StoreId } from './types';
+import { REAL_STORES } from './real-stores';
+import type { PersonaId, RunEvent, AnyStoreId } from './types';
 
-type Run = { id: string; persona: PersonaId; storeId: StoreId; status: 'running' | 'done'; events: RunEvent[]; createdAt: number; subs: Set<(e: RunEvent, index: number) => void> };
+type Run = { id: string; persona: PersonaId; storeId: AnyStoreId; status: 'running' | 'done'; events: RunEvent[]; createdAt: number; subs: Set<(e: RunEvent, index: number) => void>; controller: AbortController };
 type Listener = (e: RunEvent, index: number) => void;
 
+const REAL_IDS = new Set<string>(REAL_STORES.map((r) => r.id));
 const MAX_RUNS = 20;
 const MAX_ACTIVE = 2;
 const TTL_MS = 3_600_000;
 
 export class TooManyRunsError extends Error {
+  constructor(message = 'too many active runs') {
+    super(message);
+  }
+}
+export class StoreBusyError extends TooManyRunsError {
   constructor() {
-    super('too many active runs');
+    super('Já há um teste em andamento nessa loja. Aguarde ele terminar ou pare e avalie.');
   }
 }
 
@@ -29,16 +36,18 @@ function purge() {
   for (const [id, r] of runs) if (r.status === 'done' && now() - r.createdAt > TTL_MS) runs.delete(id);
 }
 
-export function createRun(persona: PersonaId, storeId: StoreId): { id: string } {
+export function createRun(persona: PersonaId, storeId: AnyStoreId): { id: string } {
   purge();
   const { runs, now } = state();
-  if ([...runs.values()].filter((r) => r.status === 'running').length >= MAX_ACTIVE) throw new TooManyRunsError();
+  const active = [...runs.values()].filter((r) => r.status === 'running');
+  if (active.length >= MAX_ACTIVE) throw new TooManyRunsError();
+  if (REAL_IDS.has(storeId) && active.some((r) => r.storeId === storeId)) throw new StoreBusyError(); // max 1 active run per real store
   if (runs.size >= MAX_RUNS) {
     const all = [...runs.values()]; // Map keeps insertion order = oldest first
     runs.delete((all.find((r) => r.status === 'done') ?? all[0]).id);
   }
   const id = crypto.randomUUID();
-  runs.set(id, { id, persona, storeId, status: 'running', events: [], createdAt: now(), subs: new Set() });
+  runs.set(id, { id, persona, storeId, status: 'running', events: [], createdAt: now(), subs: new Set(), controller: new AbortController() });
   return { id };
 }
 
@@ -67,8 +76,20 @@ export function subscribe(id: string, fn: Listener): () => void {
 
 export const subscriberCount = (id: string): number => state().runs.get(id)?.subs.size ?? 0;
 
-export function getRun(id: string): { id: string; persona: PersonaId; storeId: StoreId; status: 'running' | 'done'; events: RunEvent[] } | undefined {
+export function getRun(id: string): { id: string; persona: PersonaId; storeId: AnyStoreId; status: 'running' | 'done'; events: RunEvent[] } | undefined {
   purge();
   const r = state().runs.get(id);
   return r && { id: r.id, persona: r.persona, storeId: r.storeId, status: r.status, events: r.events };
+}
+
+// The controller is kept out of getRun() so snapshots stay serialisable.
+export const getSignal = (id: string): AbortSignal | undefined => state().runs.get(id)?.controller.signal;
+
+/** 'unknown' (404) | 'not-running' (409) | 'ok' (aborted the in-flight wait). */
+export function stopRun(id: string): 'unknown' | 'not-running' | 'ok' {
+  const run = state().runs.get(id);
+  if (!run) return 'unknown';
+  if (run.status !== 'running') return 'not-running';
+  run.controller.abort();
+  return 'ok';
 }
