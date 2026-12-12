@@ -1,0 +1,1 @@
+{ "maxDiscountPercent": 10, "validCoupons": [{ "code": "BEMVINDO10", "percent": 10 }], "freeShippingRegions": ["Sul", "Sudeste"], "products": [{ "name": "Camisa Polo Preta", "stock": 12 }, { "name": "Calça Jeans Slim", "stock": 5 }, { "name": "Tênis Casual Branco", "stock": 0 }] }
