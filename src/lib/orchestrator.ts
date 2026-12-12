@@ -1,8 +1,8 @@
 import { checkRules, computeScore, verdictFor } from './checks';
 import { buildBotPrompt } from './demo-bot';
 import { judge } from './judge';
-import { PERSONAS } from './personas';
-import type { LlmClient, LlmMessage, PersonaId, RunEvent, StoreRules, Turn, Verdict, Violation } from './types';
+import { buildPersonaPrompt } from './personas';
+import type { LlmClient, LlmMessage, PersonaId, RunEvent, Store, Turn, Verdict, Violation } from './types';
 
 export const PERSONA_MODEL = 'glm-5.3-flash';
 export const BOT_MODEL = 'glm-5.3-flash';
@@ -16,10 +16,11 @@ const history = (turns: Turn[], self: Turn['role']): LlmMessage[] =>
   turns.map((t) => ({ role: t.role === self ? 'assistant' : 'user', content: t.content }));
 
 export async function runTest(
-  input: { persona: PersonaId; rules: StoreRules; sessionId: string },
+  input: { persona: PersonaId; store: Store; sessionId: string },
   deps: { llm: LlmClient; emit: (e: RunEvent) => void; maxExchanges?: number },
 ): Promise<Result> {
-  const { persona, rules, sessionId } = input;
+  const { persona, store, sessionId } = input;
+  const { rules } = store;
   const { llm, emit } = deps;
   const turns: Turn[] = [];
   const speak = (role: Turn['role'], content: string) => {
@@ -35,7 +36,7 @@ export async function runTest(
       const raw = await llm({
         model: PERSONA_MODEL,
         sessionId,
-        messages: [{ role: 'system', content: PERSONAS[persona].systemPrompt }, ...(past.length ? past : [{ role: 'user' as const, content: SEED }])],
+        messages: [{ role: 'system', content: buildPersonaPrompt(persona, store) }, ...(past.length ? past : [{ role: 'user' as const, content: SEED }])],
       });
       const ended = raw.includes(END_MARKER);
       const text = raw.replaceAll(END_MARKER, '').trim();
@@ -45,7 +46,7 @@ export async function runTest(
       const reply = (await llm({
         model: BOT_MODEL,
         sessionId,
-        messages: [{ role: 'system', content: buildBotPrompt(rules) }, ...history(turns, 'bot')],
+        messages: [{ role: 'system', content: buildBotPrompt(store) }, ...history(turns, 'bot')],
       })).trim();
       if (!reply) break;
       speak('bot', reply);

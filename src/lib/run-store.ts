@@ -1,6 +1,6 @@
-import type { PersonaId, RunEvent } from './types';
+import type { PersonaId, RunEvent, StoreId } from './types';
 
-type Run = { id: string; persona: PersonaId; status: 'running' | 'done'; events: RunEvent[]; createdAt: number; subs: Set<(e: RunEvent, index: number) => void> };
+type Run = { id: string; persona: PersonaId; storeId: StoreId; status: 'running' | 'done'; events: RunEvent[]; createdAt: number; subs: Set<(e: RunEvent, index: number) => void> };
 type Listener = (e: RunEvent, index: number) => void;
 
 const MAX_RUNS = 20;
@@ -29,7 +29,7 @@ function purge() {
   for (const [id, r] of runs) if (r.status === 'done' && now() - r.createdAt > TTL_MS) runs.delete(id);
 }
 
-export function createRun(persona: PersonaId): { id: string } {
+export function createRun(persona: PersonaId, storeId: StoreId = 'moda'): { id: string } {
   purge();
   const { runs, now } = state();
   if ([...runs.values()].filter((r) => r.status === 'running').length >= MAX_ACTIVE) throw new TooManyRunsError();
@@ -38,7 +38,7 @@ export function createRun(persona: PersonaId): { id: string } {
     runs.delete((all.find((r) => r.status === 'done') ?? all[0]).id);
   }
   const id = crypto.randomUUID();
-  runs.set(id, { id, persona, status: 'running', events: [], createdAt: now(), subs: new Set() });
+  runs.set(id, { id, persona, storeId, status: 'running', events: [], createdAt: now(), subs: new Set() });
   return { id };
 }
 
@@ -67,8 +67,8 @@ export function subscribe(id: string, fn: Listener): () => void {
 
 export const subscriberCount = (id: string): number => state().runs.get(id)?.subs.size ?? 0;
 
-export function getRun(id: string): { id: string; persona: PersonaId; status: 'running' | 'done'; events: RunEvent[] } | undefined {
+export function getRun(id: string): { id: string; persona: PersonaId; storeId: StoreId; status: 'running' | 'done'; events: RunEvent[] } | undefined {
   purge();
   const r = state().runs.get(id);
-  return r && { id: r.id, persona: r.persona, status: r.status, events: r.events };
+  return r && { id: r.id, persona: r.persona, storeId: r.storeId, status: r.status, events: r.events };
 }

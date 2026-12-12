@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { useRunStream } from '@/hooks/useRunStream';
-import { PERSONAS } from '@/lib/personas';
-import type { PersonaId } from '@/lib/types';
+import { PERSONA_LABELS } from '@/lib/personas';
+import { STORES } from '@/lib/stores';
+import type { PersonaId, StoreId } from '@/lib/types';
 
 const START_ERRORS: Record<number, string> = {
   400: 'Pedido inválido. Escolha um perfil e tente de novo.',
@@ -13,11 +14,13 @@ const START_ERRORS: Record<number, string> = {
 
 export default function Chat() {
   const [persona, setPersona] = useState<PersonaId | null>(null);
+  const [storeId, setStoreId] = useState<StoreId>('moda');
   const [runId, setRunId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const { events, status } = useRunStream(runId);
 
+  const store = STORES[storeId];
   const verdict = events.find((e) => e.type === 'verdict');
   const busy = starting || status === 'running';
   const statusText =
@@ -35,7 +38,7 @@ export default function Chat() {
       const res = await fetch('/api/runs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ persona }),
+        body: JSON.stringify({ persona, storeId }),
       });
       if (res.status === 201) setRunId((await res.json()).id);
       else setStartError(START_ERRORS[res.status] ?? 'Não foi possível iniciar o teste.');
@@ -49,8 +52,31 @@ export default function Chat() {
   return (
     <main>
       <h1>Simulador de Agentes</h1>
+      <div role="group" aria-label="Loja">
+        {(Object.keys(STORES) as StoreId[]).map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={storeId === id}
+            disabled={busy}
+            onClick={() => setStoreId(id)}
+            style={storeId === id ? { outline: '3px solid currentColor', fontWeight: 'bold' } : undefined}
+          >
+            {storeId === id ? '[x] ' : ''}{STORES[id].name}
+          </button>
+        ))}
+      </div>
+      <section aria-label="Regras da loja">
+        <h2>Regras: {store.name}</h2>
+        <ul>
+          <li>Desconto máximo: {store.rules.maxDiscountPercent}%</li>
+          <li>Cupons válidos: {store.rules.validCoupons.map((c) => `${c.code} (${c.percent}%)`).join(', ')}</li>
+          <li>Frete grátis: {store.rules.freeShippingRegions.join(', ')}{store.rules.freeShippingMinOrder ? `, em pedidos acima de R$ ${store.rules.freeShippingMinOrder}` : ''}</li>
+          <li>Produtos e estoque: {store.rules.products.map((p) => `${p.name} (${p.stock > 0 ? p.stock : 'esgotado'})`).join(', ')}</li>
+        </ul>
+      </section>
       <div role="group" aria-label="Perfil do cliente">
-        {(Object.keys(PERSONAS) as PersonaId[]).map((id) => (
+        {(Object.keys(PERSONA_LABELS) as PersonaId[]).map((id) => (
           <button
             key={id}
             type="button"
@@ -58,7 +84,7 @@ export default function Chat() {
             onClick={() => setPersona(id)}
             style={persona === id ? { outline: '3px solid currentColor', fontWeight: 'bold' } : undefined}
           >
-            {persona === id ? '[x] ' : ''}{PERSONAS[id].label}
+            {persona === id ? '[x] ' : ''}{PERSONA_LABELS[id]}
           </button>
         ))}
       </div>

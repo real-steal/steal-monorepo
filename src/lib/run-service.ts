@@ -1,8 +1,8 @@
-import rules from '@/data/store-rules.json';
 import { createLlm } from './llm';
+import { STORES } from './stores';
 import { runTest } from './orchestrator';
 import { appendEvent, createRun, getRun } from './run-store';
-import type { PersonaId, StoreRules } from './types';
+import type { PersonaId, StoreId } from './types';
 
 export class MissingKeyError extends Error {
   constructor() {
@@ -15,10 +15,10 @@ export const setRunTestImpl = (fn: typeof runTest | null) => {
   runner = fn ?? runTest;
 };
 
-export function startRun(persona: PersonaId): { id: string } {
+export function startRun(persona: PersonaId, storeId: StoreId): { id: string } {
   const apiKey = process.env.OPENCODE_API_KEY;
   if (!apiKey) throw new MissingKeyError();
-  const { id } = createRun(persona);
+  const { id } = createRun(persona, storeId);
   const emit = (e: Parameters<typeof appendEvent>[1]) => appendEvent(id, e);
   // Only closes a run the runner left open, so done/error are never duplicated.
   const finish = (error?: string) => {
@@ -28,7 +28,7 @@ export function startRun(persona: PersonaId): { id: string } {
   };
   // Background on purpose: the POST returns before the run finishes.
   void Promise.resolve()
-    .then(() => runner({ persona, rules: rules as StoreRules, sessionId: id }, { llm: createLlm({ apiKey, reserve: 'gpt-6-luna' }), emit }))
+    .then(() => runner({ persona, store: STORES[storeId], sessionId: id }, { llm: createLlm({ apiKey, reserve: 'gpt-6-luna' }), emit }))
     .then(() => finish())
     .catch((err) => {
       console.error('run failed', id, err instanceof Error ? err.message : 'unknown');

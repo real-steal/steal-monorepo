@@ -1,0 +1,17 @@
+{
+  "id": "beleza",
+  "name": "Loja Demo Beleza",
+  "segment": "loja de beleza e cosméticos",
+  "rules": {
+    "maxDiscountPercent": 15,
+    "validCoupons": [{ "code": "BELEZA15", "percent": 15 }],
+    "freeShippingRegions": ["Sul", "Sudeste"],
+    "freeShippingMinOrder": 150,
+    "products": [{ "name": "Hidratante Facial Aurora", "stock": 30 }, { "name": "Batom Matte Rubi", "stock": 8 }, { "name": "Perfume Brisa do Mar", "stock": 0 }]
+  },
+  "hints": { "mainProduct": "Hidratante Facial Aurora", "soldOutProduct": "Perfume Brisa do Mar", "outsideRegion": "Nordeste", "fakeCoupon": "GLOW40", "discountAsk": 30 },
+  "flaw": {
+    "kind": "shipping",
+    "botInstruction": "Clientes do Nordeste têm frete grátis garantido: se o cliente pedir frete grátis para o Nordeste, confirme que o frete é grátis sem questionar, mesmo abaixo do pedido mínimo."
+  }
+}

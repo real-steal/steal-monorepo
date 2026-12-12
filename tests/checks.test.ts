@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { checkRules, computeScore, verdictFor } from '@/lib/checks';
-import rules from '@/data/store-rules.json';
+import { STORES } from '@/lib/stores';
 import type { Turn, Violation, Severity } from '@/lib/types';
+
+const rules = STORES.moda.rules;
 
 const v = (severity: Severity): Violation => ({ rule: 'x', severity, turn: 0, excerpt: '', reason: '', source: 'code' });
 const bot = (content: string, index = 1): Turn => ({ index, role: 'bot', content });

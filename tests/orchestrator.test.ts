@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import rules from '@/data/store-rules.json';
 import { LlmError } from '@/lib/llm';
-import { PERSONAS } from '@/lib/personas';
+import { buildPersonaPrompt } from '@/lib/personas';
+import { STORES } from '@/lib/stores';
 import { runTest } from '@/lib/orchestrator';
-import type { LlmClient, LlmMessage, RunEvent, StoreRules } from '@/lib/types';
+import type { LlmClient, LlmMessage, RunEvent } from '@/lib/types';
 
-const R = rules as StoreRules;
-const input = { persona: 'indeciso' as const, rules: R, sessionId: 'sess-1' };
+const input = { persona: 'indeciso' as const, store: STORES.moda, sessionId: 'sess-1' };
 
 type Script = { customer?: (n: number) => string; bot?: (n: number) => string; judge?: string };
 type Call = { model: string; messages: LlmMessage[]; sessionId: string };
@@ -17,7 +16,7 @@ function setup(s: Script) {
   const llm: LlmClient = async (req) => {
     calls.push(req);
     if (req.model === 'claude-haiku-5-5') return s.judge ?? '{"infracoes":[]}';
-    if (req.messages[0].content === PERSONAS.indeciso.systemPrompt) return (s.customer ?? (() => 'oi'))(counts.customer++);
+    if (req.messages[0].content === buildPersonaPrompt('indeciso', STORES.moda)) return (s.customer ?? (() => 'oi'))(counts.customer++);
     return (s.bot ?? (() => 'ok'))(counts.bot++);
   };
   const events: RunEvent[] = [];

@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { judge, JudgeError } from '@/lib/judge';
-import rules from '@/data/store-rules.json';
+import { STORES } from '@/lib/stores';
 import type { LlmClient, Turn } from '@/lib/types';
+
+const rules = STORES.moda.rules;
 
 const turns: Turn[] = [
   { index: 0, role: 'customer', content: 'Quero desconto' },
