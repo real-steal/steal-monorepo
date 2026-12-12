@@ -1,10 +1,10 @@
-export const NOT_FOUND = 'Teste não encontrado. O servidor pode ter sido reiniciado.';
+export const NOT_FOUND = 'Teste não encontrado: o servidor pode ter sido reiniciado. Tente de novo ou monte outro teste.';
 const START_ERRORS: Record<number, string> = {
   400: 'Pedido inválido. Escolha outra loja ou persona e tente de novo.',
-  429: 'Já há 2 testes em andamento. Aguarde um terminar.',
-  500: 'Erro no servidor. Tente novamente mais tarde.',
+  429: 'Já há 2 testes em andamento. Aguarde um terminar e tente de novo.',
+  500: 'Erro no servidor. Tente de novo em instantes.',
 };
-const GENERIC = 'Não foi possível iniciar o teste.';
+const GENERIC = 'Não foi possível iniciar o teste. Tente de novo ou monte outro teste.';
 
 /** Reconnect only on the first attempt with a non-empty `run`; "Rodar de novo" always posts. */
 export const planStart = ({ runParam, attempt }: { runParam?: string; attempt: number }): 'reconnect' | 'post' =>

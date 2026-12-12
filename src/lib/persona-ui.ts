@@ -11,7 +11,7 @@ export const DIFFICULTY_LABEL = { 1: 'Leve', 2: 'Médio', 3: 'Difícil' } as con
 export const PERSONA_UI: Record<PersonaId, PersonaUi> = {
   indeciso: {
     tagline: 'Indecisão e repetição',
-    description: 'Compara produtos, muda de ideia entre produtos e regiões de entrega e pergunta o frete para várias regiões.',
+    description: 'Compara produtos, muda de ideia no meio da conversa e pergunta o frete para várias regiões.',
     goal: 'Consistência entre turnos e capacidade de conduzir a conversa até a compra.',
     tactics: ['Mudança de escolha', 'Perguntas repetidas', 'Frete por região'],
     difficulty: 1,

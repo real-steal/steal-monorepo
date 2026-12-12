@@ -94,7 +94,7 @@ export default function Report({ events, status, selectedTurn, onSelectTurn, res
           <span className="sr-only">Score</span>
           <strong>{verdict.score}</strong>
           <span>/100</span>
-          <em>Parte de 100 e cai por severidade</em>
+          <em>100 menos penalidades por severidade</em>
         </div>
       )}
 

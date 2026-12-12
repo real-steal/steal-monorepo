@@ -88,7 +88,7 @@ export default function HistoryList() {
         <div>
           <p className="eyebrow">Histórico</p>
           <h1>Histórico de testes</h1>
-          <p className="lead">Os testes ficam salvos só neste navegador. Nada é enviado para um servidor e outro navegador não os vê.</p>
+          <p className="lead">Os testes concluídos ficam salvos só neste navegador, até 30: os mais antigos saem primeiro. Outro navegador ou aparelho não os vê.</p>
         </div>
         {cases && cases.length > 0 && (
           <button type="button" className="pill pill--sm pill--ghost" onClick={(e) => { opener.current = e.currentTarget; setAsk({ kind: 'all' }); }}>

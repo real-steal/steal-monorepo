@@ -122,7 +122,7 @@ export default function TestSetup() {
             URL do webhook do seu agente (opcional)
             <input type="url" inputMode="url" autoComplete="off" placeholder="https://" value={webhook} onChange={(e) => setWebhook(e.target.value)} />
           </label>
-          <p className="small">Recebe POST {'{messages}'} e responde {'{reply}'}. Só https com endereço público. Sem URL, o teste usa o bot demo. A URL não vai para o endereço da página.</p>
+          <p className="small">Seu agente recebe um POST com {'{messages}'} e responde {'{reply}'}. Só https com endereço público. A URL é enviada ao nosso servidor só para chamar o agente e não é guardada. Sem URL, o teste usa o bot demo.</p>
         </div>
       </details>
 

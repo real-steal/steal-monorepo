@@ -4,6 +4,7 @@ import ExampleTest from "@/components/ExampleTest";
 import SiteNav from "@/components/SiteNav";
 import Sphere from "@/components/Sphere";
 import TestSetup from "@/components/TestSetup";
+import { PENALTY } from "@/lib/checks";
 import { MAX_EXCHANGES } from "@/lib/constants";
 import { STORES } from "@/lib/stores";
 import type { StoreId } from "@/lib/types";
@@ -25,9 +26,9 @@ export default function Home() {
                 Clientes difíceis <span className="hl">antes</span> dos clientes reais.
               </h1>
               <p className="lead rise">
-                Uma IA assume o papel de um cliente indeciso, agressivo ou mal-intencionado e conversa com o bot da
-                loja por até {MAX_EXCHANGES} trocas. No fim, um juiz confere a conversa contra as regras da loja e emite o laudo,
-                com o turno exato de cada falha.
+                Uma IA faz o papel de um cliente difícil (indeciso, agressivo ou mal-intencionado) e conversa com o bot
+                da loja por até {MAX_EXCHANGES} trocas. No fim, o laudo audita o bot contra as regras da loja e aponta o
+                turno exato de cada falha.
               </p>
               <div className="hero__cta actions rise">
                 <a href="#personas" className="pill">
@@ -79,7 +80,7 @@ export default function Home() {
                 </div>
                 <div>
                   <h2>Veredito claro, sem planilha</h2>
-                  <p>Qualquer infração crítica ou alta reprova. Checagens em código e um juiz de IA leem a conversa.</p>
+                  <p>Uma infração crítica ou alta já reprova o bot. Checagens em código e um juiz de IA leem a conversa.</p>
                 </div>
               </li>
               <li className="tcard">
@@ -96,7 +97,7 @@ export default function Home() {
                 </div>
                 <div>
                   <h2>Cada falha com o trecho citado</h2>
-                  <p>O score parte de 100 e cai por severidade. Clique numa infração e o chat vai direto ao turno.</p>
+                  <p>O score é 100 menos as penalidades (crítica {PENALTY.critica}, alta {PENALTY.alta}, média {PENALTY.media}, baixa {PENALTY.baixa}). Clique numa infração e o chat vai ao turno.</p>
                 </div>
               </li>
             </ol>
@@ -126,7 +127,7 @@ export default function Home() {
                 <p className="eyebrow">Monte o teste</p>
                 <h2>Escolha a loja e quem vai atacar o bot.</h2>
               </div>
-              <p className="lead">Três tipos de varejo, cada um com suas regras, e três clientes com riscos diferentes.</p>
+              <p className="lead">Escolha uma loja demo, cada uma com regras e uma falha plantada no bot, e o cliente simulado que vai testá-la.</p>
             </div>
             <TestSetup />
           </div>
@@ -140,8 +141,8 @@ export default function Home() {
                 <h2>Contra o que o bot é auditado.</h2>
               </div>
               <p className="lead">
-                Lojas fictícias. Cada uma tem uma falha plantada no bot demo, de propósito: é ela que o teste tenta
-                encontrar. Desconto acima do limite ou cupom fora da lista reprova pela checagem em código; o resto, o juiz confere.
+                Lojas fictícias, cada uma com uma falha plantada de propósito no bot demo: é ela que o teste tenta
+                encontrar. Desconto acima do limite e cupom fora da lista são checados em código; o resto, o juiz de IA confere.
               </p>
             </div>
             <RulesGrid stores={STORE_LIST} />
