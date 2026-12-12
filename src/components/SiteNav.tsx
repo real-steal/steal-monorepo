@@ -12,9 +12,12 @@ export default function SiteNav() {
           <Link href="/#personas">Montar teste</Link>
           <Link href="/#regras">Regras das lojas</Link>
         </nav>
-        <Link href="/#personas" className="pill pill--sm">
-          Novo teste
-        </Link>
+        <div className="nav__cta">
+          <Link href="/replay" className="textlink">Replay</Link>
+          <Link href="/#personas" className="pill pill--sm">
+            Novo teste
+          </Link>
+        </div>
       </div>
       <span className="nav__progress" aria-hidden />
     </header>

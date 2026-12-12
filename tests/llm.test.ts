@@ -49,4 +49,22 @@ describe('createLlm', () => {
     expect(err).toBeInstanceOf(LlmError);
     expect(err.message).not.toContain(KEY);
   });
+
+  it('aborts a hanging call on timeout, tries the reserve, then throws LlmError without the key', async () => {
+    const fetchImpl = vi.fn((_u: unknown, init: RequestInit) =>
+      new Promise<Response>((_res, rej) => init.signal!.addEventListener('abort', () => rej(init.signal!.reason))));
+    const t0 = Date.now();
+    const err = await createLlm({ apiKey: KEY, fetchImpl: fetchImpl as never, reserve: 'reserve-m', timeoutMs: 20 })(req).catch((e) => e);
+    expect(err).toBeInstanceOf(LlmError);
+    expect(err.message).not.toContain(KEY);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetchImpl.mock.calls[1][1].body as string).model).toBe('reserve-m');
+    expect(Date.now() - t0).toBeLessThan(1000);
+  });
+
+  it('still returns a normal response with a timeout set', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(ok('fine'));
+    expect(await createLlm({ apiKey: KEY, fetchImpl, reserve: 'reserve-m', timeoutMs: 50 })(req)).toBe('fine');
+    expect(fetchImpl.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
 });

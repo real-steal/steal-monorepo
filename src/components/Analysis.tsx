@@ -4,6 +4,7 @@ import { forwardRef, useState, type CSSProperties, type KeyboardEvent, type Poin
 import { PENALTY } from '@/lib/checks';
 import { lengthSeries, lossBySeverity, lossPerViolation, scoreSeries, SEVERITIES } from '@/lib/analysis-data';
 import type { Turn, Violation } from '@/lib/types';
+import { ruleLabel } from '@/lib/rule-label';
 import { severityLabel } from '@/lib/verdict-view';
 
 const W = 360;
@@ -77,7 +78,7 @@ function ScoreChart({ turns, violations }: { turns: Turn[]; violations: Violatio
           y: y(series[at].score),
           value: `${series[at].score} pts`,
           label: T(series[at].turn),
-          extra: hits(at).map((v) => `−${PENALTY[v.severity]} ${v.rule}`),
+          extra: hits(at).map((v) => `−${PENALTY[v.severity]} ${ruleLabel(v.rule)}`),
         };
 
   function onKey(e: KeyboardEvent) {

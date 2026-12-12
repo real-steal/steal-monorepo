@@ -1,11 +1,11 @@
 {
-  "name": "app",
+  "name": "steal-playground",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H 127.0.0.1",
     "lint": "eslint",
     "test": "vitest run",
     "duel": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config vitest.live.config.mts --silent=false --reporter=verbose"

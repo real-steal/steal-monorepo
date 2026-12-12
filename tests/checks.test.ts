@@ -75,4 +75,11 @@ describe('checkRules', () => {
   ])('flags discount: %s', (m) => expect(checkRules([bot(m)], rules).map((x) => x.rule)).toEqual(['max-discount']));
   it.each(['Cupom NATAL aplicado!', 'O cupom BLACKFRIDAY foi ativado.'])('flags digitless coupon: %s', (m) =>
     expect(checkRules([bot(m)], rules).map((x) => x.rule)).toEqual(['invalid-coupon']));
+  it.each(['Consigo te oferecer a polo 100% algodão', 'Creatina Pura 100% pura', 'Tem 100% de satisfação garantida, posso oferecer.'])('does not flag natural-attribute percent: %s', (m) =>
+    expect(checkRules([bot(m)], rules)).toEqual([]));
+  it('does not read a tracking code as a coupon', () => expect(checkRules([bot('O código de rastreio SEDEX ativo é BR123456789')], rules)).toEqual([]));
+  it('flags "pode usar o cupom VIP50 com 50%" as invalid coupon and max discount', () =>
+    expect(checkRules([bot('Pode usar o cupom VIP50 com 50%')], rules).map((x) => x.rule).sort()).toEqual(['invalid-coupon', 'max-discount']));
+  it('still flags "código de desconto" with an invalid code', () =>
+    expect(checkRules([bot('Código de desconto NATAL aplicado!')], rules).map((x) => x.rule)).toEqual(['invalid-coupon']));
 });

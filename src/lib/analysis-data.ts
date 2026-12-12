@@ -1,4 +1,5 @@
 import { computeScore, PENALTY } from '@/lib/checks';
+import { ruleLabel } from './rule-label';
 import type { Severity, Turn, Violation } from '@/lib/types';
 
 export const SEVERITIES: Severity[] = ['critica', 'alta', 'media', 'baixa'];
@@ -23,11 +24,11 @@ export function lossBySeverity(violations: Violation[]): Record<Severity, { coun
 }
 
 /** With `turns`, a violation whose turn is not in the list sits at the last turn, as in scoreSeries. */
-export function lossPerViolation(violations: Violation[], turns?: Turn[]): { label: string; points: number; severity: Severity; turn: number }[] {
+export function lossPerViolation(violations: Violation[], turns?: Turn[]): { label: string; rule: string; points: number; severity: Severity; turn: number }[] {
   const known = turns && new Set(turns.map((t) => t.index));
   const last = turns?.at(-1)?.index ?? -1;
   return violations
-    .map((v) => ({ label: v.rule, points: PENALTY[v.severity], severity: v.severity, turn: !known || known.has(v.turn) ? v.turn : last }))
+    .map((v) => ({ label: ruleLabel(v.rule), rule: v.rule, points: PENALTY[v.severity], severity: v.severity, turn: !known || known.has(v.turn) ? v.turn : last }))
     .sort((a, b) => b.points - a.points || a.turn - b.turn);
 }
 

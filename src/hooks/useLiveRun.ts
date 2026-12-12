@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRunStream } from '@/hooks/useRunStream';
-import { NOT_FOUND, planStart, postRun } from '@/lib/live-start';
+import { effectiveRun, NOT_FOUND, planStart, postRun } from '@/lib/live-start';
 import { PERSONA_LABELS } from '@/lib/personas';
 import { getStore } from '@/lib/stores';
 import type { PersonaId, RunEvent, StoreId } from '@/lib/types';
@@ -28,8 +28,9 @@ export function useLiveRun({ storeId, personaId, runId: runParam, attempt, takeW
     alive.current = true;
     if (!started.current) {
       started.current = true;
-      if (plan === 'reconnect') {
-        fetch(`/api/runs/${encodeURIComponent(runParam!)}`)
+      const run = effectiveRun(runParam, window.location.search);
+      if (planStart({ runParam: run, attempt }) === 'reconnect') {
+        fetch(`/api/runs/${encodeURIComponent(run!)}`)
           .then(async (res) => {
             if (!alive.current) return;
             if (res.status === 404) {
@@ -37,6 +38,7 @@ export function useLiveRun({ storeId, personaId, runId: runParam, attempt, takeW
               setProblem(NOT_FOUND);
               return;
             }
+            if (plan === 'post') setRunId(run!); // run came from the URL, not the props
             if (!res.ok) return;
             // The run is the source of truth when the URL was edited by hand.
             const snap: { persona?: unknown; storeId?: unknown } = await res.json();
@@ -57,7 +59,7 @@ export function useLiveRun({ storeId, personaId, runId: runParam, attempt, takeW
     return () => {
       alive.current = false;
     };
-  }, [plan, runParam, personaId, storeId, takeWebhook]);
+  }, [plan, attempt, runParam, personaId, storeId, takeWebhook]);
 
   // Start failed or run not found: nothing is streaming, so the stream status would stay "idle".
   const status = problem ? 'error' : stream.status;

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { planStart, postRun, startErrorMessage } from '@/lib/live-start';
+import { effectiveRun, planStart, postRun, startErrorMessage } from '@/lib/live-start';
 
 describe('planStart', () => {
   it('reconnects on the first attempt when the URL has a run', () => expect(planStart({ runParam: 'abc', attempt: 0 })).toBe('reconnect'));
@@ -42,5 +42,14 @@ describe('postRun', () => {
   });
   it('is a generic error when fetch throws', async () => {
     expect(await postRun((async () => { throw new Error('net'); }) as unknown as typeof fetch, payload)).toEqual({ problem: 'Não foi possível iniciar o teste.' });
+  });
+});
+
+describe('effectiveRun', () => {
+  it('prefers the prop', () => expect(effectiveRun('a', '?run=b')).toBe('a'));
+  it('falls back to the URL', () => expect(effectiveRun(undefined, '?loja=moda&run=b')).toBe('b'));
+  it('treats empty as absent', () => {
+    expect(effectiveRun('', '?run=')).toBeUndefined();
+    expect(effectiveRun(undefined, '')).toBeUndefined();
   });
 });

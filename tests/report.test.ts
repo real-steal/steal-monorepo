@@ -49,4 +49,9 @@ describe('Report', () => {
     expect(render([], 'running')).toContain('de 8 trocas');
     expect(render([{ type: 'message', turn: { index: 0, role: 'customer', content: 'oi' } }], 'error')).toContain('O teste parou antes do laudo.');
   });
+  it('shows the pt-BR label, not the raw rule id', () => {
+    const html = render([verdict('Reprovado', [{ ...viol(1), rule: 'invalid-coupon' }])]);
+    expect(html).toContain('Cupom inválido aceito');
+    expect(html).not.toContain('invalid-coupon');
+  });
 });

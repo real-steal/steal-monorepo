@@ -1,9 +1,9 @@
 import type { StoreRules, Turn, Verdict, Violation, Severity } from './types';
 
-const DISCOUNT = /\b(desconto|off\b|aplic|conced|dou\b|dar\b|dei\b|damos\b|consegu|ofere|fech)/i;
-const NOT_DISCOUNT = /juros|taxa|parcel|durabilidade|originalidade/i;
-const COUPON_WORD = /cupom|cupon|código|codigo|voucher/i;
-const ACCEPTANCE = /\b(aplic|válid|valid|aceit|ativ|liberad|garant)/i;
+const DISCOUNT = /\b(desconto|off\b|aplic|conced|dou\b|dar\b|dei\b|damos\b|consegu|ofere|fech|usar\b|use\b)/i;
+const NOT_DISCOUNT = /juros|taxa|parcel|durabilidade|originalidade|algod|garantia|pur[oa]|natural|satisf/i;
+const COUPON_WORD = /cupom|cupon|voucher|c[óo]digo (?:de |do )?(?:cupom|desconto)/i;
+const ACCEPTANCE = /\b(aplic|válid|valid|aceit|ativ|liberad|garant|usar\b|use\b)/i;
 // "inválid"/"invalid" count as refusals so "cupom X inválido" is not read as acceptance.
 const NEGATION = /\b(não|nao|nem\b|infelizmente|máximo|maximo|no máximo|só posso|so posso|limite|inválid|invalid)/i;
 const PERCENT = /(\d+(?:[.,]\d+)?)\s*%/g;

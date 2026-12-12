@@ -21,7 +21,10 @@ export async function POST(request: Request) {
     return Response.json(startRun(persona as PersonaId, store.id, typeof webhookUrl === 'string' ? webhookUrl.trim() || undefined : undefined), { status: 201 });
   } catch (err) {
     if (err instanceof TooManyRunsError) return Response.json({ error: 'too many active runs' }, { status: 429 });
-    if (err instanceof MissingKeyError) return Response.json({ error: 'server misconfigured' }, { status: 500 });
+    if (err instanceof MissingKeyError) {
+      console.error('OPENCODE_API_KEY is not set');
+      return Response.json({ error: 'server misconfigured' }, { status: 500 });
+    }
     throw err;
   }
 }

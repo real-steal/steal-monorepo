@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import type { RunEvent } from '@/lib/types';
 import { hasFallback, hasTurn, runPhase, runStatus, severityLabel, sortViolations } from '@/lib/verdict-view';
+import { ruleLabel } from '@/lib/rule-label';
 import { MAX_EXCHANGES } from '@/lib/constants';
 
 type Props = {
@@ -109,7 +110,7 @@ export default function Report({ events, status, selectedTurn, onSelectTurn, res
               <>
                 <span className="viol__top">
                   <span className={`sev sev--${v.severity}`}>{severityLabel(v.severity)}</span>
-                  <strong>{v.rule}</strong>
+                  <strong>{ruleLabel(v.rule)}</strong>
                   <em>{clickable ? `Turno ${v.turn + 1}` : 'Turno não informado'}</em>
                 </span>
                 <q><span>{v.excerpt}</span></q>

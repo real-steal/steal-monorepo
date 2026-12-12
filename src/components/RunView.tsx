@@ -114,7 +114,7 @@ export default function RunView({ storeId, personaId, events, status, statusLabe
               <p className="eyebrow">Sem laudo</p>
               <h2>Não foi possível abrir o teste.</h2>
               <p className="small" role="alert">{problem}</p>
-              <div className="actions">{restart}<Link href="/#personas" className="textlink">Montar outro teste</Link></div>
+              <div className="actions">{restart}<Link href="/#personas" className="textlink">Montar outro teste</Link>{!recorded && <Link href="/replay" className="textlink">Ver replay gravado</Link>}</div>
             </div>
           ) : (
             <Report events={events} status={status} selectedTurn={target} onSelectTurn={goToTurn} onOpenAnalysis={verdict ? openAnalysis : undefined} analysisOpen={analysisOpen} restart={restart} replayLink={!recorded} />

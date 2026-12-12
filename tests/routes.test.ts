@@ -57,9 +57,12 @@ describe('POST /api/runs', () => {
   it('500 and no run when key missing', async () => {
     gate = new Promise(() => {});
     delete process.env.OPENCODE_API_KEY;
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = await post({ persona: 'indeciso' });
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: 'server misconfigured' });
+    expect(spy).toHaveBeenCalledWith('OPENCODE_API_KEY is not set');
+    spy.mockRestore();
     process.env.OPENCODE_API_KEY = SENTINEL;
     expect((await post({ persona: 'indeciso' })).status).toBe(201);
     expect((await post({ persona: 'indeciso' })).status).toBe(201);

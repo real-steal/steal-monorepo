@@ -9,7 +9,7 @@ export class LlmError extends Error {
 
 const URL = 'https://opencode.ai/zen/go/v1/chat/completions';
 
-export function createLlm(opts: { apiKey: string; fetchImpl?: typeof fetch; reserve: string }): LlmClient {
+export function createLlm(opts: { apiKey: string; fetchImpl?: typeof fetch; reserve: string; timeoutMs?: number }): LlmClient {
   const doFetch = opts.fetchImpl ?? fetch;
 
   async function call(model: string, req: Parameters<LlmClient>[0]): Promise<string> {
@@ -21,6 +21,7 @@ export function createLlm(opts: { apiKey: string; fetchImpl?: typeof fetch; rese
         'x-opencode-session': req.sessionId,
       },
       body: JSON.stringify({ model, messages: req.messages }),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 20_000),
     });
     if (!res.ok) throw new Error(`status ${res.status}`);
     const content = (await res.json())?.choices?.[0]?.message?.content;
