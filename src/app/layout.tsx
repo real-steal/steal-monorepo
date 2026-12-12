@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/plus-jakarta-sans";
-import "@/styles/tokens.css";
-import "@/styles/app.css";
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Simulador de Agentes",
-  description: "Teste agentes de atendimento com clientes simulados",
+  title: "Steal · QA Playground de Agentes",
+  description: "Teste o bot da sua loja contra clientes simulados por IA antes de ir para produção.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body>
+        <a className="skip" href="#conteudo">
+          Pular para o conteúdo
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

@@ -1,4 +1,4 @@
-import { WEBHOOK_FALLBACK_TEXT } from '@/lib/constants';
+import { MAX_EXCHANGES, WEBHOOK_FALLBACK_TEXT } from '@/lib/constants';
 import type { RunEvent, Severity, Violation } from '@/lib/types';
 
 export type RunPhase = 'waiting' | 'running' | 'done' | 'incomplete';
@@ -11,6 +11,16 @@ export function runPhase(events: RunEvent[], status: 'idle' | 'running' | 'done'
   if (status === 'error' || events.some((e) => e.type === 'error')) return 'incomplete';
   if (status === 'done') return 'incomplete'; // finished without a verdict
   return status === 'running' || events.length > 0 ? 'running' : 'waiting';
+}
+
+export type RunStatus = 'running' | 'judging' | 'done' | 'error';
+
+/** UI status. "judging" = the exchange cap was reached and the verdict is still pending (an early FIM cannot be told apart from mid-conversation). */
+export function runStatus(events: RunEvent[], status: 'idle' | 'running' | 'done' | 'error'): RunStatus {
+  if (status === 'error' || events.some((e) => e.type === 'error')) return 'error';
+  if (status === 'done' || events.some((e) => e.type === 'verdict')) return 'done';
+  const messages = events.flatMap((e) => (e.type === 'message' ? [e.turn] : []));
+  return messages.length >= 2 * MAX_EXCHANGES && messages.at(-1)?.role === 'bot' ? 'judging' : 'running';
 }
 
 export const hasFallback = (events: RunEvent[]): boolean => events.some((e) => e.type === 'notice' && e.text === WEBHOOK_FALLBACK_TEXT);

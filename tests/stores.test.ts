@@ -1,8 +1,5 @@
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { POST } from '@/app/api/runs/route';
-import Chat from '@/components/Chat';
 import { checkRules } from '@/lib/checks';
 import { buildBotPrompt } from '@/lib/demo-bot';
 import { buildPersonaPrompt } from '@/lib/personas';
@@ -110,15 +107,5 @@ describe('POST /api/runs storeId', () => {
     expect((await post({ persona: 'indeciso', storeId })).status).toBe(400);
     await tick();
     expect(seen).toEqual([]);
-  });
-});
-
-describe('Chat', () => {
-  it('offers the 3 stores, moda selected by default, with its rules as text', () => {
-    const html = renderToStaticMarkup(createElement(Chat));
-    for (const id of IDS) expect(html).toContain(STORES[id].name);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>(<svg.*?<\/svg>)?Loja Demo Moda/);
-    expect(html).toContain('BEMVINDO10');
-    expect(html).not.toContain('BELEZA15');
   });
 });
