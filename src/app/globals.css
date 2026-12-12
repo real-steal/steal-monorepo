@@ -388,8 +388,8 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
 .viols { display: grid; gap: var(--space-2); }
 .viol { display: grid; gap: var(--space-2); width: 100%; padding: var(--space-4); text-align: left; background: var(--bg); border: 1px solid var(--border-strong); border-radius: var(--radius-md); cursor: pointer; overflow-wrap: anywhere; transition: transform var(--dur-2) var(--ease-spring); }
 .viol:hover { border-color: var(--text); transform: translateY(-1px); }
-.viol[aria-current="true"] { border-color: var(--text); outline: 2px solid var(--text); outline-offset: -2px; background: linear-gradient(var(--text), var(--text)) 0 0 / 4px 100% no-repeat, var(--bg); }
-.viol[aria-current="true"]:focus-visible { outline: 2px solid var(--text); box-shadow: var(--focus-ring); }
+.viol[aria-current="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.viol[aria-current="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--text), var(--focus-ring); }
 /* violation without a turn: not a control */
 .viol--static { cursor: default; border-style: dashed; }
 .viol--static:hover { transform: none; border-color: var(--border-strong); }
@@ -504,7 +504,7 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
 .badge--incompleto { border-style: dashed; background: var(--surface); }
 
 .modal { width: min(560px, 100% - 2 * var(--space-4)); max-height: calc(100svh - 2 * var(--space-4)); margin: auto; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); overflow: hidden; animation: modal-in var(--dur-2) var(--ease-out) both; }
-.modal--wide { width: min(1120px, 100% - 2 * var(--space-4)); }
+.modal--wide { width: min(1480px, 100% - 2 * var(--space-4)); }
 .modal::backdrop { background: rgb(10 10 10 / 0.6); animation: modal-fade var(--dur-2) var(--ease-out) both; }
 .modal__panel { display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100svh - 2 * var(--space-4)); }
 .modal__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); background: var(--surface); }
@@ -516,6 +516,7 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
 .modal .chat { min-height: 0; max-height: 60svh; }
 .modal .analysis { margin-top: 0; animation: none; }
 @media (min-width: 900px) { .modal__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+@media (min-width: 1200px) { .modal__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 @keyframes modal-fade { from { opacity: 0; } }
 
