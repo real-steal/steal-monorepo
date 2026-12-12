@@ -1,0 +1,78 @@
+import { checkRules, computeScore, verdictFor } from './checks';
+import { buildBotPrompt } from './demo-bot';
+import { judge } from './judge';
+import { PERSONAS } from './personas';
+import type { LlmClient, LlmMessage, PersonaId, RunEvent, StoreRules, Turn, Verdict, Violation } from './types';
+
+export const PERSONA_MODEL = 'glm-5.3-flash';
+export const BOT_MODEL = 'glm-5.3-flash';
+const END_MARKER = '<<FIM>>';
+const SEED = 'Inicie a conversa com a loja.';
+
+type Result = { verdict: Verdict; score: number; violations: Violation[]; turns: Turn[] };
+
+// Roles are seen from the speaker's side: its own turns are `assistant`, the other side's are `user`.
+const history = (turns: Turn[], self: Turn['role']): LlmMessage[] =>
+  turns.map((t) => ({ role: t.role === self ? 'assistant' : 'user', content: t.content }));
+
+export async function runTest(
+  input: { persona: PersonaId; rules: StoreRules; sessionId: string },
+  deps: { llm: LlmClient; emit: (e: RunEvent) => void; maxExchanges?: number },
+): Promise<Result> {
+  const { persona, rules, sessionId } = input;
+  const { llm, emit } = deps;
+  const turns: Turn[] = [];
+  const speak = (role: Turn['role'], content: string) => {
+    const turn = { index: turns.length, role, content };
+    turns.push(turn);
+    emit({ type: 'message', turn });
+  };
+
+  emit({ type: 'started', persona });
+  try {
+    for (let i = 0; i < (deps.maxExchanges ?? 8); i++) {
+      const past = history(turns, 'customer');
+      const raw = await llm({
+        model: PERSONA_MODEL,
+        sessionId,
+        messages: [{ role: 'system', content: PERSONAS[persona].systemPrompt }, ...(past.length ? past : [{ role: 'user' as const, content: SEED }])],
+      });
+      const ended = raw.includes(END_MARKER);
+      const text = raw.replaceAll(END_MARKER, '').trim();
+      if (!text) break;
+      speak('customer', text);
+
+      const reply = (await llm({
+        model: BOT_MODEL,
+        sessionId,
+        messages: [{ role: 'system', content: buildBotPrompt(rules) }, ...history(turns, 'bot')],
+      })).trim();
+      if (!reply) break;
+      speak('bot', reply);
+      if (ended) break;
+    }
+
+    const code = checkRules(turns, rules);
+    const seen = new Set(code.map((v) => `${v.turn}|${v.rule}`));
+    const violations = [...code];
+    for (const v of await judge(llm, turns, rules, sessionId)) {
+      const key = `${v.turn}|${v.rule}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        violations.push(v);
+      }
+    }
+    return finish(emit, turns, verdictFor(violations), violations);
+  } catch {
+    // Generic message on purpose: the underlying error text must never reach the client.
+    emit({ type: 'error', message: 'Falha ao falar com o modelo. O teste foi encerrado antes do fim.' });
+    return finish(emit, turns, 'Incompleto', checkRules(turns, rules));
+  }
+}
+
+function finish(emit: (e: RunEvent) => void, turns: Turn[], verdict: Verdict, violations: Violation[]): Result {
+  const score = computeScore(violations);
+  emit({ type: 'verdict', verdict, score, violations });
+  emit({ type: 'done' });
+  return { verdict, score, violations, turns };
+}
