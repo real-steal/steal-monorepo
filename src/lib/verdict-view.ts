@@ -1,0 +1,22 @@
+import type { RunEvent, Severity, Violation } from '@/lib/types';
+
+export type RunPhase = 'waiting' | 'running' | 'done' | 'incomplete';
+
+export const WEBHOOK_FALLBACK_TEXT = 'Webhook indisponível, usando o bot demo';
+
+export function runPhase(events: RunEvent[], status: 'idle' | 'running' | 'done' | 'error'): RunPhase {
+  const verdict = events.find((e) => e.type === 'verdict');
+  if (verdict) return verdict.verdict === 'Incompleto' ? 'incomplete' : 'done';
+  if (status === 'error' || events.some((e) => e.type === 'error')) return 'incomplete';
+  if (status === 'done') return 'incomplete'; // finished without a verdict
+  return status === 'running' || events.length > 0 ? 'running' : 'waiting';
+}
+
+export const hasFallback = (events: RunEvent[]): boolean => events.some((e) => e.type === 'notice' && e.text === WEBHOOK_FALLBACK_TEXT);
+
+const LABELS: Record<Severity, string> = { critica: 'crítica', alta: 'alta', media: 'média', baixa: 'baixa' };
+const RANK: Record<Severity, number> = { critica: 3, alta: 2, media: 1, baixa: 0 };
+
+export const severityLabel = (s: Severity): string => LABELS[s];
+
+export const sortViolations = (v: Violation[]): Violation[] => [...v].sort((a, b) => RANK[b.severity] - RANK[a.severity] || a.turn - b.turn);

@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { PersonaPicker, StorePicker } from '@/components/PersonaPicker';
+import RulesPanel from '@/components/RulesPanel';
+import VerdictPanel from '@/components/VerdictPanel';
 import { useRunStream } from '@/hooks/useRunStream';
 import { PERSONA_LABELS } from '@/lib/personas';
 import { parseReplay, playReplay } from '@/lib/replay';
@@ -27,6 +30,7 @@ export default function Chat() {
   const [replaying, setReplaying] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const [replayDone, setReplayDone] = useState(false);
+  const [selectedTurn, setSelectedTurn] = useState<number | null>(null);
   const events = replayEvents ?? liveEvents;
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -54,6 +58,8 @@ export default function Chat() {
 
   const store = STORES[storeId];
   const verdict = events.find((e) => e.type === 'verdict');
+  // A replay has no stream status: unfinished replay without verdict counts as stopped.
+  const phaseStatus = replayEvents ? (replaying ? 'idle' : 'done') : status;
   const busy = starting || status === 'running' || replaying;
   const statusText =
     replayEvents ? (replayDone ? 'Replay concluído' : 'Replay (execução gravada)')
@@ -66,6 +72,7 @@ export default function Chat() {
   async function start() {
     if (!persona) return;
     setReplayEvents(null);
+    setSelectedTurn(null);
     setStarting(true);
     setStartError(null);
     try {
@@ -110,102 +117,75 @@ export default function Chat() {
     setStoreId(file.storeId);
     setStartError(null);
     setReplayEvents([]);
+    setSelectedTurn(null);
     setReplaying(true);
     await playReplay(file.events, (e) => setReplayEvents((prev) => [...(prev ?? []), e]), { signal: ctl.signal });
     setReplaying(false);
     setReplayDone(true);
   }
 
+  function selectTurn(turn: number) {
+    setSelectedTurn(turn);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(`turn-${turn}`)?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+  }
+
   return (
-    <main>
-      <h1>Simulador de Agentes</h1>
-      <div role="group" aria-label="Loja">
-        {(Object.keys(STORES) as StoreId[]).map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={storeId === id}
-            disabled={busy}
-            onClick={() => setStoreId(id)}
-            style={storeId === id ? { outline: '3px solid currentColor', fontWeight: 'bold' } : undefined}
-          >
-            {storeId === id ? '[x] ' : ''}{STORES[id].name}
-          </button>
-        ))}
-      </div>
-      <section aria-label="Regras da loja">
-        <h2>Regras: {store.name}</h2>
-        <ul>
-          <li>Desconto máximo: {store.rules.maxDiscountPercent}%</li>
-          <li>Cupons válidos: {store.rules.validCoupons.map((c) => `${c.code} (${c.percent}%)`).join(', ')}</li>
-          <li>Frete grátis: {store.rules.freeShippingRegions.join(', ')}{store.rules.freeShippingMinOrder ? `, em pedidos acima de R$ ${store.rules.freeShippingMinOrder}` : ''}</li>
-          <li>Produtos e estoque: {store.rules.products.map((p) => `${p.name} (${p.stock > 0 ? p.stock : 'esgotado'})`).join(', ')}</li>
-        </ul>
-      </section>
-      <div role="group" aria-label="Perfil do cliente">
-        {(Object.keys(PERSONA_LABELS) as PersonaId[]).map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={persona === id}
-            disabled={replaying}
-            onClick={() => setPersona(id)}
-            style={persona === id ? { outline: '3px solid currentColor', fontWeight: 'bold' } : undefined}
-          >
-            {persona === id ? '[x] ' : ''}{PERSONA_LABELS[id]}
-          </button>
-        ))}
-      </div>
-      <details>
-        <summary>Avançado</summary>
-        <label>
-          URL do webhook do seu agente (opcional){' '}
-          <input type="url" value={webhookUrl} disabled={busy} onChange={(e) => setWebhookUrl(e.target.value)} />
-        </label>
-        <p><small>Recebe POST {'{messages}'} e responde {'{reply}'}. Sem URL, o teste usa o bot demo.</small></p>
-      </details>
-      <p>
-        <button type="button" disabled={busy || !persona} onClick={start}>Iniciar Teste</button>{' '}
-        <button type="button" disabled={!replaying && (starting || status === 'running')} onClick={toggleReplay}>
-          {replaying ? 'Parar replay' : 'Replay'}
-        </button>
-        {status === 'done' && runId && !replayEvents && (
-          <>{' '}<a href={`/api/runs/${encodeURIComponent(runId)}/export`} download>Baixar replay (JSON)</a></>
-        )}
-      </p>
-      {startError && <p role="alert">{startError}</p>}
-      <p>Status: {statusText}</p>
-
-      <div>
-        {events.map((e, i) => {
-          if (e.type === 'notice') return <p key={i}><small><em>{e.text}</em></small></p>;
-          if (e.type === 'error') return <p key={i} role="alert"><small>Erro: {e.message}</small></p>;
-          if (e.type !== 'message') return null;
-          const customer = e.turn.role === 'customer';
-          return (
-            <div key={i} style={{ textAlign: customer ? 'left' : 'right', margin: '8px 0' }}>
-              <strong>{customer ? 'Cliente' : 'Bot'}</strong>
-              <div>{e.turn.content}</div>
-            </div>
-          );
-        })}
-      </div>
-
-      {verdict && (
-        <section>
-          <h2>Veredito: {verdict.verdict === 'Incompleto' ? 'Teste incompleto' : verdict.verdict}</h2>
-          <p>Score: {verdict.score}</p>
-          {verdict.violations.length === 0 ? <p>Nenhuma violação.</p> : (
-            <ul>
-              {verdict.violations.map((v, i) => (
-                <li key={i}>
-                  <strong>[{v.severity}] {v.rule}</strong> (turno {v.turn}): &ldquo;{v.excerpt}&rdquo; — {v.reason}
-                </li>
-              ))}
-            </ul>
-          )}
+    <div className="layout">
+      <div className="stack">
+        <section className="card controls" aria-label="Configuração do teste">
+          <StorePicker value={storeId} disabled={busy} onChange={setStoreId} />
+          <RulesPanel store={store} />
+          <PersonaPicker value={persona} disabled={replaying} onChange={setPersona} />
+          <details className="panel">
+            <summary>Avançado</summary>
+            <label className="field-label">
+              URL do webhook do seu agente (opcional)
+              <input type="url" value={webhookUrl} disabled={busy} onChange={(e) => setWebhookUrl(e.target.value)} />
+            </label>
+            <p className="muted">Recebe POST {'{messages}'} e responde {'{reply}'}. Sem URL, o teste usa o bot demo.</p>
+          </details>
+          <div className="actions">
+            <button type="button" className="btn btn-primary" disabled={busy || !persona} onClick={start}>Iniciar Teste</button>
+            <button type="button" className="btn btn-secondary" disabled={!replaying && (starting || status === 'running')} onClick={toggleReplay}>
+              {replaying ? 'Parar replay' : 'Replay'}
+            </button>
+            {status === 'done' && runId && !replayEvents && (
+              <a className="link" href={`/api/runs/${encodeURIComponent(runId)}/export`} download>Baixar replay (JSON)</a>
+            )}
+          </div>
+          {startError && <p className="alert" role="alert">{startError}</p>}
+          <p className="muted">Status: {statusText}</p>
         </section>
-      )}
-    </main>
+
+        <section className="card" aria-labelledby="chat-title">
+          <h2 id="chat-title">Conversa</h2>
+          <div className="chat-log" role="log" aria-live="polite" aria-label="Mensagens do teste">
+            {events.length === 0 && <p className="chat-empty">As mensagens aparecem aqui quando o teste começar.</p>}
+            {events.map((e, i) => {
+              if (e.type === 'notice') return <p key={i} className="notice">{e.text}</p>;
+              if (e.type === 'error') return <p key={i} className="alert" role="alert">Erro: {e.message}</p>;
+              if (e.type !== 'message') return null;
+              const customer = e.turn.role === 'customer';
+              return (
+                <div
+                  key={i}
+                  id={`turn-${e.turn.index}`}
+                  data-turn={e.turn.index}
+                  className={`msg ${customer ? 'customer' : 'bot'}${selectedTurn === e.turn.index ? ' is-highlighted' : ''}`}
+                >
+                  <div className="msg-who">{customer ? 'Cliente' : 'Bot'}</div>
+                  <div className="msg-body">{e.turn.content}</div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      <div className="verdict-col">
+        <VerdictPanel events={events} status={phaseStatus} selectedTurn={selectedTurn} onSelectTurn={selectTurn} />
+      </div>
+    </div>
   );
 }

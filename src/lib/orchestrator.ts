@@ -3,6 +3,7 @@ import { buildBotPrompt } from './demo-bot';
 import { judge } from './judge';
 import { buildPersonaPrompt } from './personas';
 import type { LlmClient, LlmMessage, PersonaId, RunEvent, Store, Turn, Verdict, Violation } from './types';
+import { WEBHOOK_FALLBACK_TEXT } from './verdict-view';
 
 export const PERSONA_MODEL = 'glm-5.3-flash';
 export const BOT_MODEL = 'glm-5.3-flash';
@@ -58,7 +59,7 @@ export async function runTest(
         } catch {
           // Never include the error or URL: they may carry credentials.
           webhook = undefined;
-          emit({ type: 'notice', text: 'Webhook indisponível, usando o bot demo' });
+          emit({ type: 'notice', text: WEBHOOK_FALLBACK_TEXT });
         }
       }
       reply ??= (await llm({

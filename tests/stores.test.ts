@@ -117,7 +117,7 @@ describe('Chat', () => {
   it('offers the 3 stores, moda selected by default, with its rules as text', () => {
     const html = renderToStaticMarkup(createElement(Chat));
     for (const id of IDS) expect(html).toContain(STORES[id].name);
-    expect(html).toContain('[x] Loja Demo Moda');
+    expect(html).toMatch(/aria-pressed="true"[^>]*>(<svg.*?<\/svg>)?Loja Demo Moda/);
     expect(html).toContain('BEMVINDO10');
     expect(html).not.toContain('BELEZA15');
   });
