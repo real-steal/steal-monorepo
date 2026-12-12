@@ -68,7 +68,7 @@ export default function RunView({ storeId, personaId, events, status, problem, a
           <p className="eyebrow">Teste · {STORE_UI[storeId].storeName} vs {persona}</p>
           <h1>{persona}</h1>
         </div>
-        <div className="run__actions">
+        <div className="actions">
           <span className="status" data-state={ui === 'judging' ? 'running' : ui} role="status">
             <i aria-hidden />
             {STATUS_LABEL[ui]}

@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import { RulesGrid } from "@/components/StoreRules";
+import ExampleTest from "@/components/ExampleTest";
 import SiteNav from "@/components/SiteNav";
+import Sphere from "@/components/Sphere";
 import TestSetup from "@/components/TestSetup";
 import { MAX_EXCHANGES } from "@/lib/constants";
 import { STORES } from "@/lib/stores";
@@ -16,6 +18,7 @@ export default function Home() {
         <section className="hero theme-paper" id="como-funciona">
           <div className="hero__bg" aria-hidden />
           <div className="wrap">
+            <div className="hero__sphere"><Sphere /></div>
             <div className="hero__head">
               <p className="eyebrow rise">QA pré-produção para agentes de IA</p>
               <h1 className="rise">
@@ -26,7 +29,7 @@ export default function Home() {
                 loja por até {MAX_EXCHANGES} trocas. No fim, um juiz confere a conversa contra as regras da loja e emite o laudo,
                 com o turno exato de cada falha.
               </p>
-              <div className="hero__cta rise">
+              <div className="hero__cta actions rise">
                 <a href="#personas" className="pill">
                   Montar teste
                 </a>
@@ -97,6 +100,22 @@ export default function Home() {
                 </div>
               </li>
             </ol>
+          </div>
+        </section>
+
+        <section className="section theme-paper exemplo" id="exemplo">
+          <div className="wrap">
+            <div className="sechead">
+              <div>
+                <p className="eyebrow">Exemplo de teste</p>
+                <h2>Veja um teste pronto, do ataque ao laudo.</h2>
+              </div>
+              <p className="lead">Um cliente simulado pede um cupom que não existe, o bot aceita e o laudo reprova. Os números abaixo são ilustrativos e seguem a conta real do score.</p>
+            </div>
+            <ExampleTest />
+            <div className="actions exemplo__cta">
+              <a href="#personas" className="pill">Montar meu teste</a>
+            </div>
           </div>
         </section>
 

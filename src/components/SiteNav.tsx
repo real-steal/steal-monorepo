@@ -9,10 +9,11 @@ export default function SiteNav() {
         </Link>
         <nav className="nav__links" aria-label="Seções">
           <Link href="/#como-funciona">Como funciona</Link>
+          <Link href="/#exemplo">Exemplo</Link>
           <Link href="/#personas">Montar teste</Link>
           <Link href="/#regras">Regras das lojas</Link>
         </nav>
-        <div className="nav__cta">
+        <div className="nav__cta actions">
           <Link href="/historico" className="textlink">Histórico</Link>
           <Link href="/#personas" className="pill pill--sm">
             Novo teste

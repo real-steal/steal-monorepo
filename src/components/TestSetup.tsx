@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useTilt } from '@/hooks/useTilt';
 import { StockList } from '@/components/StoreRules';
 import { DIFFICULTY_LABEL, PERSONA_IDS, PERSONA_UI } from '@/lib/persona-ui';
 import { PERSONA_LABELS } from '@/lib/personas';
@@ -21,6 +22,11 @@ function Check() {
       </svg>
     </span>
   );
+}
+
+function PersonaCard({ children }: { children: React.ReactNode }) {
+  const tilt = useTilt<HTMLLabelElement>(5);
+  return <label className="pcard pcard--tilt" {...tilt}>{children}</label>;
 }
 
 export default function TestSetup() {
@@ -74,7 +80,7 @@ export default function TestSetup() {
           {PERSONA_IDS.map((id, i) => {
             const p = PERSONA_UI[id];
             return (
-              <label key={id} className="pcard">
+              <PersonaCard key={id}>
                 <input type="radio" name="persona" value={id} checked={personaId === id} onChange={() => setPersonaId(id)} />
                 <div className="pcard__top">
                   <span className="level">
@@ -101,7 +107,7 @@ export default function TestSetup() {
                     <li key={t}>{t}</li>
                   ))}
                 </ul>
-              </label>
+              </PersonaCard>
             );
           })}
         </div>
