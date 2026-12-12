@@ -152,8 +152,6 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
 .nav__links a:hover { color: var(--text); border-color: var(--border); }
 @media (min-width: 900px) { .nav__links { display: flex; } }
 .nav__cta { display: flex; align-items: center; gap: var(--space-3); }
-/* very narrow phones: three items no longer fit, so the least used one (Replay, also on the landing) is dropped */
-@media (max-width: 359px) { .nav__cta { gap: var(--space-2); } .nav__cta a[href="/replay"] { display: none; } }
 .nav__progress { position: absolute; left: 0; bottom: -1px; width: 100%; height: 2px; background: var(--text); transform: scaleX(0); transform-origin: left; }
 @supports (animation-timeline: scroll()) {
   .nav__progress { animation: grow linear both; animation-timeline: scroll(root); }

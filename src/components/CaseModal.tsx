@@ -51,7 +51,7 @@ export default function CaseModal({ c, onClose }: { c: SavedCase; onClose: () =>
               <ChatLog events={c.events} persona={persona} violations={violations} target={target} idPrefix={`${ID}-`} />
             </div>
           </section>
-          <Report events={c.events} status="done" selectedTurn={target} onSelectTurn={goToTurn} onOpenAnalysis={openAnalysis} analysisOpen={analysisOpen} analysisId={`${ID}-analise`} replayLink={false} />
+          <Report events={c.events} status="done" selectedTurn={target} onSelectTurn={goToTurn} onOpenAnalysis={openAnalysis} analysisOpen={analysisOpen} analysisId={`${ID}-analise`} />
         </div>
         <Analysis ref={analysisRef} id={`${ID}-analise`} onToggle={setAnalysisOpen} turns={turns} violations={violations} />
       </div>

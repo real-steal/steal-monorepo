@@ -5,7 +5,6 @@ import TestSetup from "@/components/TestSetup";
 import { MAX_EXCHANGES } from "@/lib/constants";
 import { STORES } from "@/lib/stores";
 import type { StoreId } from "@/lib/types";
-import Link from "next/link";
 
 const STORE_LIST = (Object.keys(STORES) as StoreId[]).map((id) => STORES[id]);
 
@@ -31,9 +30,6 @@ export default function Home() {
                 <a href="#personas" className="pill">
                   Montar teste
                 </a>
-                <Link href="/replay" className="textlink">
-                  Ver replay gravado
-                </Link>
                 <a href="#regras" className="textlink">
                   Ver as regras das lojas
                 </a>

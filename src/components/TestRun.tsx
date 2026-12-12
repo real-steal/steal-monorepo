@@ -47,6 +47,11 @@ function Run({ storeId, personaId, runId, attempt, take, onRestart }: Props & { 
       Rodar de novo
     </button>
   );
+  const retry = (
+    <button type="button" className="pill pill--sm pill--ghost" disabled={busy} onClick={onRestart}>
+      Tentar de novo
+    </button>
+  );
   return (
     <RunView
       storeId={run.storeId}
@@ -54,13 +59,13 @@ function Run({ storeId, personaId, runId, attempt, take, onRestart }: Props & { 
       events={run.events}
       status={run.status}
       problem={run.problem}
-      restart={again}
+      restart={retry}
       actions={
         <>
           {again}
           {run.status === 'done' && run.runId && (
             <a className="textlink" href={`/api/runs/${encodeURIComponent(run.runId)}/export`} download>
-              Baixar replay (JSON)
+              Baixar JSON
             </a>
           )}
           {saved && (

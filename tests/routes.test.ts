@@ -5,6 +5,7 @@ import { GET as getExportRoute } from '@/app/api/runs/[id]/export/route';
 import { POST } from '@/app/api/runs/route';
 import { getRun, resetStoreForTests, subscribe, subscriberCount } from '@/lib/run-store';
 import { setRunTestImpl } from '@/lib/run-service';
+import { parseCaseFile } from '@/lib/case-format';
 import type { RunEvent } from '@/lib/types';
 
 const SENTINEL = 'sk-sentinel-123';
@@ -200,17 +201,18 @@ describe('GET /api/runs/[id]/events', () => {
 
 describe('GET /api/runs/[id]/export', () => {
   const exp = (id: string) => getExportRoute(new Request(`http://x/api/runs/${id}/export`), ctx(id));
-  it('200 ReplayFile for a finished run, exact events, no secrets', async () => {
+  it('200 CaseFile for a finished run, exact events, no secrets', async () => {
     const { id } = await (await post({ persona: 'cacador', storeId: 'beleza' })).json();
     await tick();
     const res = await exp(id);
     expect(res.status).toBe(200);
-    expect(res.headers.get('content-disposition')).toBe(`attachment; filename="replay-${id}.json"`);
+    expect(res.headers.get('content-disposition')).toBe(`attachment; filename="steal-${id}.json"`);
     const text = await res.text();
     expect(text).not.toContain(SENTINEL);
     const body = JSON.parse(text);
     expect(body).toMatchObject({ version: 1, persona: 'cacador', storeId: 'beleza', events: scripted });
     expect(Number.isNaN(Date.parse(body.recordedAt))).toBe(false);
+    expect(() => parseCaseFile(body)).not.toThrow();
   });
   it('404 unknown id, 409 unfinished, never leaks key', async () => {
     gate = new Promise(() => {});

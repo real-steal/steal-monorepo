@@ -33,13 +33,13 @@ describe('Report', () => {
     expect(html).not.toContain('<button');
     expect(html).toContain('Turno não informado');
   });
-  it('shows Incompleto without score, keeping the violations and a replay link', () => {
+  it('shows Incompleto without score, keeping the violations and a way to build another test', () => {
     const html = render([{ type: 'error', message: 'Falha ao falar com o modelo.' }, verdict('Incompleto', [viol(1)])]);
     expect(html).toContain('Teste incompleto');
     expect(html).toContain('Falha ao falar com o modelo.');
     expect(html).not.toContain('/100');
     expect(html).toContain('Turno 2');
-    expect(html).toContain('href="/replay"');
+    expect(html).toContain('href="/#personas"');
   });
   it('shows the fallback badge only with the fallback notice', () => {
     expect(render([{ type: 'notice', text: WEBHOOK_FALLBACK_TEXT }], 'running')).toContain('Fallback ativo');

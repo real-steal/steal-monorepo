@@ -1,4 +1,4 @@
-import { assertRun } from './replay';
+import { assertRun } from './case-format';
 import type { PersonaId, RunEvent, Severity, StoreId, Verdict } from './types';
 
 /** A finished live test kept in this browser. Metrics are derived from `events`; the webhook URL is never part of it. */
@@ -63,7 +63,7 @@ export function clearCases(storage: CaseStorage | undefined): void {
   }
 }
 
-/** Only a finished live run that got a verdict (Aprovado, Reprovado or Incompleto) is kept. Replays never reach this: only the live view calls it. */
+/** Only a finished live run that got a verdict (Aprovado, Reprovado or Incompleto) is kept. */
 export const shouldSave = (events: RunEvent[], status: 'idle' | 'running' | 'done' | 'error'): boolean =>
   (status === 'done' || status === 'error') && events.some((e) => e.type === 'verdict');
 

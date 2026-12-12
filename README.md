@@ -30,15 +30,11 @@ OPENCODE_API_KEY=
 
 - `/`: landing, test setup, store rules.
 - `/teste`: live test (`?loja=&persona=&run=`).
-- `/replay`: plays the recorded run, no API key needed.
 - `POST /api/runs`: starts a run (`persona`, `storeId`, optional `webhookUrl`).
 - `GET /api/runs/[id]`: run snapshot.
 - `GET /api/runs/[id]/events`: SSE stream of run events.
-- `GET /api/runs/[id]/export`: replay JSON of a finished run.
+- `GET /api/runs/[id]/export`: exports the finished run as JSON.
 
-## Replay file
-
-`replays/default.json` is played by `/replay`. To re-record: start a "Caçador" test on the moda store, wait for Reprovado, `GET /api/runs/<id>/export`, and save the body as `replays/default.json`. `npm test` validates the file.
 
 ## Architecture
 

@@ -12,8 +12,8 @@ describe('runPhase', () => {
   it('is incomplete for verdict Incompleto', () => expect(runPhase([verdict('Incompleto')], 'done')).toBe('incomplete'));
   it('is incomplete on error status', () => expect(runPhase([], 'error')).toBe('incomplete'));
   it('is incomplete on an error event', () => expect(runPhase([{ type: 'error', message: 'x' }], 'running')).toBe('incomplete'));
-  it('is done for a verdict even if status is still running (replay)', () => expect(runPhase([verdict('Aprovado')], 'running')).toBe('done'));
-  it('is running for replay events without verdict', () => expect(runPhase([{ type: 'started', persona: 'indeciso' }], 'idle')).toBe('running'));
+  it('is done for a verdict even if status is still running', () => expect(runPhase([verdict('Aprovado')], 'running')).toBe('done'));
+  it('is running for events without verdict', () => expect(runPhase([{ type: 'started', persona: 'indeciso' }], 'idle')).toBe('running'));
 });
 
 describe('hasFallback', () => {

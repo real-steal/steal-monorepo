@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { caseSummary, clearCases, deleteCase, listCases, markDeleted, saveCase, shouldSave, wasDeleted, CASES_KEY, DELETED_KEY, MAX_CASES, MAX_DELETED, type SavedCase } from '@/lib/case-history';
 import { shouldCloseOnBackdrop } from '@/lib/modal-backdrop';
 import { freshRunState } from '@/lib/run-state';
-import { parseReplay } from '@/lib/replay';
-import recorded from '../replays/default.json';
 import type { RunEvent, Verdict, Violation } from '@/lib/types';
 
 const viol = (severity: Violation['severity'], turn = 1): Violation => ({ rule: 'max-discount', severity, turn, excerpt: 'x', reason: 'r', source: 'code' });
@@ -133,7 +131,6 @@ describe('stricter validation', () => {
     s.data.set(CASES_KEY, bad(events));
     expect(listCases(s)).toEqual([]);
   });
-  it('still parses the bundled replay', () => expect(() => parseReplay(recorded)).not.toThrow());
 });
 
 describe('quota failure', () => {

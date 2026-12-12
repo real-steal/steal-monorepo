@@ -12,8 +12,6 @@ type Props = {
   onSelectTurn: (turn: number) => void;
   /** Shown on the incomplete card; the caller decides whether starting again makes sense. */
   restart?: ReactNode;
-  /** Offer the recorded replay; off on the replay screen itself. */
-  replayLink?: boolean;
   /** Opens and scrolls to the detailed analysis. */
   onOpenAnalysis?: () => void;
   analysisOpen?: boolean;
@@ -32,7 +30,7 @@ function FallbackBadge() {
   );
 }
 
-export default function Report({ events, status, selectedTurn, onSelectTurn, restart, replayLink = true, onOpenAnalysis, analysisOpen = false, analysisId = 'analise' }: Props) {
+export default function Report({ events, status, selectedTurn, onSelectTurn, restart, onOpenAnalysis, analysisOpen = false, analysisId = 'analise' }: Props) {
   const verdict = events.find((e) => e.type === 'verdict');
   const error = events.find((e) => e.type === 'error');
   const phase = runPhase(events, status);
@@ -47,7 +45,7 @@ export default function Report({ events, status, selectedTurn, onSelectTurn, res
           <p className="eyebrow">Teste incompleto</p>
           <h2>O teste parou antes do laudo.</h2>
           <p className="small">{error?.type === 'error' ? `${error.message} ` : ''}As mensagens trocadas até aqui continuam visíveis.</p>
-          <div className="actions">{restart}{replayLink && <Link href="/replay" className="textlink">Ver replay gravado</Link>}</div>
+          <div className="actions">{restart}<Link href="/#personas" className="textlink">Montar outro teste</Link></div>
         </div>
       );
     const exchanges = Math.ceil(events.filter((e) => e.type === 'message').length / 2);
@@ -130,7 +128,7 @@ export default function Report({ events, status, selectedTurn, onSelectTurn, res
         </ul>
       )}
       {onOpenAnalysis && <div className="actions"><button type="button" className="pill pill--sm pill--ghost" aria-expanded={analysisOpen} aria-controls={analysisId} onClick={onOpenAnalysis}>Ver análise detalhada</button></div>}
-      {partial && <div className="actions">{restart}{replayLink && <Link href="/replay" className="textlink">Ver replay gravado</Link>}</div>}
+      {partial && <div className="actions">{restart}<Link href="/#personas" className="textlink">Montar outro teste</Link></div>}
     </div>
   );
 }

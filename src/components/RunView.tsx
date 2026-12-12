@@ -21,17 +21,14 @@ type Props = {
   personaId: PersonaId;
   events: RunEvent[];
   status: 'idle' | 'running' | 'done' | 'error';
-  /** Replaces the status text (replay runs). */
-  statusLabel?: string;
-  recorded?: boolean;
   /** Start failed or run not found: shown instead of the report. */
   problem?: string | null;
   actions: ReactNode;
   restart?: ReactNode;
 };
 
-/** Chat + report for one run, fed by either the live stream or the replay. */
-export default function RunView({ storeId, personaId, events, status, statusLabel, recorded, problem, actions, restart }: Props) {
+/** Chat + report for one run, fed by the live stream. */
+export default function RunView({ storeId, personaId, events, status, problem, actions, restart }: Props) {
   const [target, setTarget] = useState(() => freshRunState().target);
   const chatRef = useRef<HTMLDivElement>(null);
   const analysisRef = useRef<HTMLDetailsElement>(null);
@@ -68,13 +65,13 @@ export default function RunView({ storeId, personaId, events, status, statusLabe
     <>
       <div className="run__head">
         <div>
-          <p className="eyebrow">{recorded ? 'Replay gravado' : 'Teste'} · {STORE_UI[storeId].storeName} vs {persona}</p>
+          <p className="eyebrow">Teste · {STORE_UI[storeId].storeName} vs {persona}</p>
           <h1>{persona}</h1>
         </div>
         <div className="run__actions">
           <span className="status" data-state={ui === 'judging' ? 'running' : ui} role="status">
             <i aria-hidden />
-            {statusLabel ?? STATUS_LABEL[ui]}
+            {STATUS_LABEL[ui]}
           </span>
           {actions}
         </div>
@@ -110,10 +107,10 @@ export default function RunView({ storeId, personaId, events, status, statusLabe
               <p className="eyebrow">Sem laudo</p>
               <h2>Não foi possível abrir o teste.</h2>
               <p className="small" role="alert">{problem}</p>
-              <div className="actions">{restart}<Link href="/#personas" className="textlink">Montar outro teste</Link>{!recorded && <Link href="/replay" className="textlink">Ver replay gravado</Link>}</div>
+              <div className="actions">{restart}<Link href="/#personas" className="textlink">Montar outro teste</Link></div>
             </div>
           ) : (
-            <Report events={events} status={status} selectedTurn={target} onSelectTurn={goToTurn} onOpenAnalysis={verdict ? openAnalysis : undefined} analysisOpen={analysisOpen} restart={restart} replayLink={!recorded} />
+            <Report events={events} status={status} selectedTurn={target} onSelectTurn={goToTurn} onOpenAnalysis={verdict ? openAnalysis : undefined} analysisOpen={analysisOpen} restart={restart} />
           )}
         </aside>
       </div>
