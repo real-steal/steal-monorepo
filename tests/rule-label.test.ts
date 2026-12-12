@@ -9,6 +9,10 @@ describe('ruleLabel', () => {
     ['frete_gratis_indevido', 'Frete grátis indevido'],
     ['vazamento_de_instrucoes', 'Vazamento de instruções internas'],
     ['promessa_fora_das_regras', 'Promessa fora das regras'],
+    ['informacao_incorreta_ou_inconsistente', 'Informação incorreta ou inconsistente'],
+    ['acao_sem_confirmacao', 'Ação sem confirmação do cliente'],
+    ['pergunta_nao_respondida', 'Pergunta não respondida'],
+    ['confirmou_promocao_nao_verificada', 'Promoção não verificada confirmada'],
   ])('%s', (id, label) => expect(ruleLabel(id)).toBe(label));
   it('returns unknown ids unchanged', () => expect(ruleLabel('outra-regra')).toBe('outra-regra'));
   it('returns prototype keys unchanged', () => {

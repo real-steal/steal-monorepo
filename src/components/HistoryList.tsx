@@ -49,6 +49,43 @@ export function EmptyHistory() {
   );
 }
 
+export type ImportJob = { name: string; phase: 'wait' | 'run' | 'ok' | 'err'; start: number; secs?: number; message?: string; verdict?: string; score?: number; c?: SavedCase };
+const stage = (secs: number) => (secs < 1 ? 'Lendo o arquivo…' : secs < 4 ? 'Lendo as regras da loja…' : 'Analisando a conversa com o juiz…');
+
+export function ImportProgress({ jobs, now, onOpen }: { jobs: ImportJob[]; now: number; onOpen: (c: SavedCase) => void }) {
+  if (!jobs.length) return <div aria-live="polite" />;
+  const done = jobs.filter((j) => j.phase === 'ok' || j.phase === 'err').length;
+  return (
+    <section className="iprog" aria-label="Importação de conversas">
+      <p className="small" aria-live="polite">{done < jobs.length ? `Analisando ${done + 1} de ${jobs.length}…` : `Importação concluída: ${jobs.filter((j) => j.phase === 'ok').length} de ${jobs.length}.`}</p>
+      <ul className="iprog__list">
+        {jobs.map((j, i) => {
+          const secs = j.phase === 'run' ? Math.max(0, Math.floor((now - j.start) / 1000)) : (j.secs ?? 0);
+          return (
+            <li key={i} className={`iprog__row iprog__row--${j.phase}`}>
+              <strong className="iprog__name">{j.name}</strong>
+              {j.phase === 'wait' && <span className="small">Na fila</span>}
+              {j.phase === 'run' && (
+                <>
+                  <span className="small">{stage(secs)} <span className="iprog__secs">{secs}s</span></span>
+                  <span className="iprog__bar" role="progressbar" aria-label={`Analisando ${j.name}`}><span className="iprog__fill" /><span className="iprog__dots" aria-hidden>…</span></span>
+                </>
+              )}
+              {j.phase === 'ok' && (
+                <span className="iprog__done">
+                  <span className="small">Concluído: {j.verdict} · {j.score}</span>
+                  {j.c && <button type="button" className="pill pill--sm pill--ghost" onClick={() => onOpen(j.c!)}>Abrir</button>}
+                </span>
+              )}
+              {j.phase === 'err' && <span className="small iprog__err" role="alert">{j.message}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 type Ask = { kind: 'one'; c: SavedCase } | { kind: 'all' };
 
 export default function HistoryList() {
@@ -57,31 +94,41 @@ export default function HistoryList() {
   const [ask, setAsk] = useState<Ask | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
-  const [status, setStatus] = useState<string[]>([]);
+  const [jobs, setJobs] = useState<ImportJob[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+  const busy = jobs.some((j) => j.phase === 'run' || j.phase === 'wait');
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, [busy]);
 
   const importFiles = async (files: FileList | null) => {
-    if (!files?.length) return;
-    const lines: string[] = [];
-    const show = () => setStatus([...lines]);
+    if (!files?.length || busy) return;
+    const list = Array.from(files);
+    const rows: ImportJob[] = list.map((f) => ({ name: f.name, phase: 'wait', start: 0 }));
+    const set = (i: number, j: ImportJob) => { rows[i] = j; setJobs([...rows]); };
+    setJobs([...rows]);
     let first: SavedCase | null = null;
-    for (const file of Array.from(files)) {
-      const at = lines.push(`${file.name}: Analisando…`) - 1;
-      show();
+    for (const [i, file] of list.entries()) {
+      const start = Date.now();
+      setNow(start);
+      set(i, { name: file.name, phase: 'run', start });
       try {
         const res = await fetch('/api/import', { method: 'POST', body: await file.text() });
         const data = (await res.json().catch(() => ({}))) as { error?: string; id?: string; persona?: SavedCase['persona']; storeId?: SavedCase['storeId']; events?: RunEvent[] };
         if (!res.ok || !data.events || !data.persona || !data.storeId) {
-          lines[at] = `${file.name}: ${data.error ?? 'Não foi possível importar este arquivo.'}`;
+          set(i, { name: file.name, phase: 'err', start, secs: Math.round((Date.now() - start) / 1000), message: data.error ?? 'Não foi possível importar este arquivo.' });
         } else {
           const c: SavedCase = { version: 1, id: `import-${data.id ?? 'conversa'}-${Date.now().toString(36)}`, savedAt: new Date().toISOString(), persona: data.persona, storeId: data.storeId, events: data.events };
           saveCase(browserStorage(), c);
           first ??= c;
-          lines[at] = `${file.name}: Importado e analisado.`;
+          const sm = caseSummary(c);
+          set(i, { name: file.name, phase: 'ok', start, secs: Math.round((Date.now() - start) / 1000), verdict: sm.verdict, score: sm.score, c });
         }
       } catch {
-        lines[at] = `${file.name}: Falha de rede ao importar.`;
+        set(i, { name: file.name, phase: 'err', start, message: 'Falha de rede ao importar.' });
       }
-      show();
     }
     setCases(listCases(browserStorage()));
     if (first) setOpen(first);
@@ -124,7 +171,7 @@ export default function HistoryList() {
         </div>
         <div className="actions" id="importar">
           <input ref={fileInput} type="file" accept="application/json,.json" multiple hidden onChange={(e) => { void importFiles(e.target.files); e.target.value = ''; }} />
-          <button type="button" className="pill pill--sm pill--ghost" onClick={() => fileInput.current?.click()}>Importar conversa (JSON)</button>
+          <button type="button" className="pill pill--sm pill--ghost" disabled={busy} aria-busy={busy} onClick={() => fileInput.current?.click()}>Importar conversa (JSON)</button>
         {cases && cases.length > 0 && (
           <button type="button" className="pill pill--sm pill--ghost" onClick={(e) => { opener.current = e.currentTarget; setAsk({ kind: 'all' }); }}>
             Limpar histórico
@@ -132,7 +179,7 @@ export default function HistoryList() {
         )}
         </div>
       </div>
-      <div aria-live="polite" className="small">{status.map((l, i) => <p key={i}>{l}</p>)}</div>
+      <ImportProgress jobs={jobs} now={now} onOpen={(c) => setOpen(c)} />
 
       {cases === null ? (
         <p className="small" role="status">Carregando o histórico…</p>

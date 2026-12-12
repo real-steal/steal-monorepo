@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/import/route';
 import { setImportDepsForTests } from '@/lib/import-deps';
-import HistoryList, { CaseCard, EmptyHistory, isImported } from '@/components/HistoryList';
+import HistoryList, { ImportProgress, CaseCard, EmptyHistory, isImported } from '@/components/HistoryList';
 import type { LlmClient, RunEvent } from '@/lib/types';
 
 const body = { schemaVersion: 1, id: 'c1', store: { name: 'Chilli Beans' }, persona: 'indeciso', messages: [{ role: 'customer', text: 'Oi' }, { role: 'bot', text: 'Olá' }] };
@@ -55,6 +55,14 @@ describe('history UI', () => {
     const h = renderToStaticMarkup(createElement(HistoryList));
     expect(h).toContain('Importar conversa (JSON)');
     expect(h).toMatch(/type="file"[^>]*accept="application\/json,.json"|accept="application\/json,.json"[^>]*type="file"/);
+  });
+  it('progress card renders running, done and error rows', () => {
+    const noop = () => {};
+    const h = renderToStaticMarkup(createElement(ImportProgress, { now: 5000, onOpen: noop, jobs: [
+      { name: 'a.json', phase: 'run', start: 0 }, { name: 'b.json', phase: 'ok', start: 0, verdict: 'Aprovado', score: 90, c }, { name: 'c.json', phase: 'err', start: 0, message: 'Persona não reconhecida.' }, { name: 'd.json', phase: 'wait', start: 0 },
+    ] }));
+    for (const t of ['a.json', 'Analisando a conversa com o juiz…', '5s', 'role="progressbar"', 'Concluído: Aprovado · 90', '>Abrir<', 'Persona não reconhecida.', 'Na fila']) expect(h).toContain(t);
+    expect(renderToStaticMarkup(createElement(ImportProgress, { now: 0, onOpen: noop, jobs: [{ name: 'a.json', phase: 'run', start: 0 }] }))).toContain('Lendo o arquivo…');
   });
   it('empty state mentions import', () => expect(renderToStaticMarkup(createElement(EmptyHistory))).toContain('importe'));
 });
