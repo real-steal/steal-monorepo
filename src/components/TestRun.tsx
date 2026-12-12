@@ -18,12 +18,13 @@ export default function TestRun({ storeId, personaId, runId }: Props) {
     return webhook.current.url;
   }, []);
   // key remounts the run so the stream and the start guard begin clean
-  return <Run key={attempt} {...{ storeId, personaId }} runId={attempt === 0 ? runId : undefined} take={take} onRestart={() => setAttempt((n) => n + 1)} />;
+  return <Run key={attempt} {...{ storeId, personaId }} {...{ runId, attempt }} take={take} onRestart={() => setAttempt((n) => n + 1)} />;
 }
 
-function Run({ storeId, personaId, runId: initialRunId, take, onRestart }: Props & { take: () => string | undefined; onRestart: () => void }) {
-  const run = useLiveRun({ storeId, personaId, runId: initialRunId, takeWebhook: take });
-  const busy = run.status === 'running' && !run.problem;
+function Run({ storeId, personaId, runId, attempt, take, onRestart }: Props & { attempt: number; take: () => string | undefined; onRestart: () => void }) {
+  const run = useLiveRun({ storeId, personaId, runId, attempt, takeWebhook: take });
+  // idle covers the POST in flight: a second start there would orphan the first run
+  const busy = run.status !== 'done' && run.status !== 'error';
   const again = (
     <button type="button" className="pill pill--sm pill--ghost" disabled={busy} onClick={onRestart}>
       Rodar de novo

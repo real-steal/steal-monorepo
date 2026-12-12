@@ -25,7 +25,7 @@ function Check() {
 
 export default function TestSetup() {
   const router = useRouter();
-  const [storeId, setStoreId] = useState<StoreId | null>('moda');
+  const [storeId, setStoreId] = useState<StoreId | null>(null);
   const [personaId, setPersonaId] = useState<PersonaId | null>(null);
   const [webhook, setWebhook] = useState('');
   const missing = !storeId ? 'Escolha uma loja' : !personaId ? 'Escolha uma persona' : null;
@@ -114,7 +114,7 @@ export default function TestSetup() {
         <div className="adv__body">
           <label className="field">
             URL do webhook do seu agente (opcional)
-            <input type="url" name="webhook" inputMode="url" autoComplete="off" placeholder="https://" value={webhook} onChange={(e) => setWebhook(e.target.value)} />
+            <input type="url" inputMode="url" autoComplete="off" placeholder="https://" value={webhook} onChange={(e) => setWebhook(e.target.value)} />
           </label>
           <p className="small">Recebe POST {'{messages}'} e responde {'{reply}'}. Só https com endereço público. Sem URL, o teste usa o bot demo. A URL não vai para o endereço da página.</p>
         </div>

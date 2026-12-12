@@ -17,6 +17,9 @@ describe('parseTestQuery', () => {
     expect(parseTestQuery({ loja: 'moda', persona: 'indeciso', run: 'abc' })).toMatchObject({ ok: true, runId: 'abc' });
     expect(parseTestQuery({ loja: 'moda', persona: 'indeciso', run: ['a', 'b'] })).toMatchObject({ ok: true, runId: undefined });
   });
+  it('treats an empty run as absent', () => {
+    expect(parseTestQuery({ loja: 'moda', persona: 'indeciso', run: '' })).toMatchObject({ ok: true, runId: undefined });
+  });
   it('rejects an unknown or missing store first', () => {
     expect(parseTestQuery({ loja: 'eletronicos', persona: 'cacador' })).toEqual({ ok: false, reason: 'store' });
     expect(parseTestQuery({ persona: 'cacador' })).toEqual({ ok: false, reason: 'store' });

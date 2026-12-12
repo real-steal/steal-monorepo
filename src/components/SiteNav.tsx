@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-export default function SiteNav({ cta = true }: { cta?: boolean }) {
+export default function SiteNav() {
   return (
     <header className="nav theme-paper">
       <div className="wrap nav__in">
@@ -12,11 +12,9 @@ export default function SiteNav({ cta = true }: { cta?: boolean }) {
           <Link href="/#personas">Montar teste</Link>
           <Link href="/#regras">Regras das lojas</Link>
         </nav>
-        {cta && (
-          <Link href="/#personas" className="pill pill--sm">
-            Novo teste
-          </Link>
-        )}
+        <Link href="/#personas" className="pill pill--sm">
+          Novo teste
+        </Link>
       </div>
       <span className="nav__progress" aria-hidden />
     </header>

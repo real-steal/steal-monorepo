@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import TestEmpty from '@/components/TestEmpty';
 import TestSetup from '@/components/TestSetup';
 import { RulesGrid } from '@/components/StoreRules';
+import { buildTestUrl } from '@/lib/test-url';
 import { PERSONA_LABELS } from '@/lib/personas';
 import { flawSummary, STORE_UI } from '@/lib/store-ui';
 import { STORES } from '@/lib/stores';
@@ -15,26 +16,29 @@ const IDS = Object.keys(STORES) as StoreId[];
 
 describe('TestSetup', () => {
   const html = renderToStaticMarkup(createElement(TestSetup));
-  it('offers the 3 backend stores as radios, moda selected, with stock text and no price', () => {
+  it('offers the 3 backend stores as radios, none selected, with stock text and no price', () => {
     expect(html.match(/name="loja"/g)).toHaveLength(3);
     for (const id of IDS) expect(html).toContain(`value="${id}"`);
-    expect(html).toMatch(/value="moda"[^>]*checked|checked[^>]*value="moda"/);
+    expect(html).not.toMatch(/name="loja"[^>]*checked/);
     expect(html).toContain('BEMVINDO10');
     expect(html).toContain('12 un.');
     expect(html).toContain('Sem estoque');
     expect(html).not.toContain('R$');
     expect(html).not.toContain('eletronicos');
   });
-  it('offers the 3 personas as radios, none selected, with a disabled submit', () => {
+  it('offers the 3 personas as radios, none selected, with a disabled submit asking for the store first', () => {
     expect(html.match(/name="persona"/g)).toHaveLength(3);
     for (const label of Object.values(PERSONA_LABELS)) expect(html).toContain(label);
     expect(html).not.toMatch(/name="persona"[^>]*checked/);
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Iniciar teste<\/button>/);
+    expect(html).toContain('Escolha uma loja');
     expect(html).toContain('Escolha uma persona');
   });
-  it('keeps the webhook field in the form without a name tied to the query string', () => {
+  it('keeps the webhook field out of the query string', () => {
     expect(html).toContain('type="url"');
     expect(html).toContain('Avançado');
+    expect(html).not.toContain('name="webhook"');
+    expect(buildTestUrl('moda', 'cacador')).not.toMatch(/webhook|https?:/);
   });
 });
 

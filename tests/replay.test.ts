@@ -90,3 +90,21 @@ describe('parseReplay', () => {
     ['storeId __proto__', JSON.parse('{"version":1,"persona":"cacador","storeId":"__proto__","recordedAt":"x","events":[]}')],
   ])('rejects bad %s', (_n, data) => expect(() => parseReplay(data)).toThrow(/replay/i));
 });
+
+describe('bundled replay data path (as ReplayRun uses it)', () => {
+  it('parses and plays to the verdict without any network access', async () => {
+    const boom = () => { throw new Error('network used'); };
+    vi.stubGlobal('fetch', boom);
+    vi.stubGlobal('EventSource', boom);
+    try {
+      const file = parseReplay(bundled);
+      const seen: string[] = [];
+      await playReplay(file.events, (e) => seen.push(e.type), { sleep: async () => {} });
+      expect(seen[0]).toBe('started');
+      expect(seen).toContain('verdict');
+      expect(seen.at(-1)).toBe('done');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

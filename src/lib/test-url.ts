@@ -14,5 +14,5 @@ export function parseTestQuery(q: Query): TestQuery {
   if (!store) return { ok: false, reason: 'store' };
   const persona = one(q.persona);
   if (persona === undefined || !Object.hasOwn(PERSONA_LABELS, persona)) return { ok: false, reason: 'persona' };
-  return { ok: true, storeId: store.id, personaId: persona as PersonaId, runId: one(q.run) };
+  return { ok: true, storeId: store.id, personaId: persona as PersonaId, runId: one(q.run) || undefined };
 }

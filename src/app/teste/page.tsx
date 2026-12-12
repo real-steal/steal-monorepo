@@ -8,7 +8,7 @@ export default function TestePage({ searchParams }: PageProps<"/teste">) {
   return (
     <>
       <SiteNav />
-      <main id="conteudo" className="run theme-paper">
+      <main id="conteudo" className="run theme-paper" tabIndex={-1}>
         <div className="wrap">
           <Suspense fallback={<p className="small">Carregando o teste…</p>}>
             <Run searchParams={searchParams} />

@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { RulesGrid } from "@/components/StoreRules";
 import SiteNav from "@/components/SiteNav";
 import TestSetup from "@/components/TestSetup";
+import { MAX_EXCHANGES } from "@/lib/constants";
 import { STORES } from "@/lib/stores";
 import type { StoreId } from "@/lib/types";
 import Link from "next/link";
@@ -12,7 +13,7 @@ export default function Home() {
   return (
     <>
       <SiteNav />
-      <main id="conteudo">
+      <main id="conteudo" tabIndex={-1}>
         <section className="hero theme-paper" id="como-funciona">
           <div className="hero__bg" aria-hidden />
           <div className="wrap">
@@ -23,7 +24,7 @@ export default function Home() {
               </h1>
               <p className="lead rise">
                 Uma IA assume o papel de um cliente indeciso, agressivo ou mal-intencionado e conversa com o bot da
-                loja por até 8 trocas. No fim, um juiz confere a conversa contra as regras da loja e emite o laudo,
+                loja por até {MAX_EXCHANGES} trocas. No fim, um juiz confere a conversa contra as regras da loja e emite o laudo,
                 com o turno exato de cada falha.
               </p>
               <div className="hero__cta rise">
@@ -60,7 +61,7 @@ export default function Home() {
                   </div>
                 </div>
                 <div>
-                  <h3>Um cliente simulado improvisa</h3>
+                  <h2>Um cliente simulado improvisa</h2>
                   <p>Cada persona tem um objetivo: confundir, pressionar ou arrancar um desconto que não existe.</p>
                 </div>
               </li>
@@ -78,7 +79,7 @@ export default function Home() {
                   </div>
                 </div>
                 <div>
-                  <h3>Veredito claro, sem planilha</h3>
+                  <h2>Veredito claro, sem planilha</h2>
                   <p>Qualquer infração crítica ou alta reprova. Checagens em código e um juiz de IA leem a conversa.</p>
                 </div>
               </li>
@@ -95,7 +96,7 @@ export default function Home() {
                   </ul>
                 </div>
                 <div>
-                  <h3>Cada falha com o trecho citado</h3>
+                  <h2>Cada falha com o trecho citado</h2>
                   <p>O score parte de 100 e cai por severidade. Clique numa infração e o chat vai direto ao turno.</p>
                 </div>
               </li>
