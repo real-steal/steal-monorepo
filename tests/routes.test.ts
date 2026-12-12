@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as getRunRoute } from '@/app/api/runs/[id]/route';
 import { GET as getEventsRoute } from '@/app/api/runs/[id]/events/route';
+import { GET as getExportRoute } from '@/app/api/runs/[id]/export/route';
 import { POST } from '@/app/api/runs/route';
 import { getRun, resetStoreForTests, subscribe, subscriberCount } from '@/lib/run-store';
 import { setRunTestImpl } from '@/lib/run-service';
@@ -191,5 +192,30 @@ describe('GET /api/runs/[id]/events', () => {
     delete process.env.OPENCODE_API_KEY;
     bodies.push(await (await post({ persona: 'indeciso' })).text());
     for (const b of bodies) expect(b).not.toContain(SENTINEL);
+  });
+});
+
+describe('GET /api/runs/[id]/export', () => {
+  const exp = (id: string) => getExportRoute(new Request(`http://x/api/runs/${id}/export`), ctx(id));
+  it('200 ReplayFile for a finished run, exact events, no secrets', async () => {
+    const { id } = await (await post({ persona: 'cacador', storeId: 'beleza' })).json();
+    await tick();
+    const res = await exp(id);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-disposition')).toBe(`attachment; filename="replay-${id}.json"`);
+    const text = await res.text();
+    expect(text).not.toContain(SENTINEL);
+    const body = JSON.parse(text);
+    expect(body).toMatchObject({ version: 1, persona: 'cacador', storeId: 'beleza', events: scripted });
+    expect(Number.isNaN(Date.parse(body.recordedAt))).toBe(false);
+  });
+  it('404 unknown id, 409 unfinished, never leaks key', async () => {
+    gate = new Promise(() => {});
+    const { id } = await (await post({ persona: 'indeciso' })).json();
+    const nf = await exp('nope');
+    const run = await exp(id);
+    expect(nf.status).toBe(404);
+    expect(run.status).toBe(409);
+    expect(await nf.text() + await run.text()).not.toContain(SENTINEL);
   });
 });

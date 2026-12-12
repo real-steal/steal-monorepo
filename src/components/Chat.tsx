@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRunStream } from '@/hooks/useRunStream';
 import { PERSONA_LABELS } from '@/lib/personas';
+import { parseReplay, playReplay } from '@/lib/replay';
 import { STORES } from '@/lib/stores';
-import type { PersonaId, StoreId } from '@/lib/types';
+import type { PersonaId, RunEvent, StoreId } from '@/lib/types';
+import recorded from '../../replays/default.json';
 
 const NOT_FOUND = 'Teste não encontrado. O servidor pode ter sido reiniciado.';
 const START_ERRORS: Record<number, string> = {
@@ -19,7 +21,11 @@ export default function Chat() {
   const [runId, setRunId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
-  const { events, status } = useRunStream(runId);
+  const { events: liveEvents, status } = useRunStream(runId);
+  const [replayEvents, setReplayEvents] = useState<RunEvent[] | null>(null); // null = no replay shown
+  const [replaying, setReplaying] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const events = replayEvents ?? liveEvents;
 
   // Reload: reopen the run from ?run=<id> and learn its persona/store from the snapshot.
   useEffect(() => {
@@ -44,9 +50,10 @@ export default function Chat() {
 
   const store = STORES[storeId];
   const verdict = events.find((e) => e.type === 'verdict');
-  const busy = starting || status === 'running';
+  const busy = starting || status === 'running' || replaying;
   const statusText =
-    status === 'idle' ? 'Aguardando'
+    replayEvents ? 'Replay (execução gravada)'
+    : status === 'idle' ? 'Aguardando'
     : status === 'running' ? 'Em andamento'
     : status === 'error' ? 'Erro'
     : verdict?.verdict === 'Incompleto' ? 'Incompleto'
@@ -54,6 +61,7 @@ export default function Chat() {
 
   async function start() {
     if (!persona) return;
+    setReplayEvents(null);
     setStarting(true);
     setStartError(null);
     try {
@@ -73,6 +81,23 @@ export default function Chat() {
     } finally {
       setStarting(false);
     }
+  }
+
+  async function toggleReplay() {
+    if (replaying) {
+      abortRef.current?.abort();
+      return;
+    }
+    const file = parseReplay(recorded);
+    const ctl = new AbortController();
+    abortRef.current = ctl;
+    setPersona(file.persona);
+    setStoreId(file.storeId);
+    setStartError(null);
+    setReplayEvents([]);
+    setReplaying(true);
+    await playReplay(file.events, (e) => setReplayEvents((prev) => [...(prev ?? []), e]), { signal: ctl.signal });
+    setReplaying(false);
   }
 
   return (
@@ -107,6 +132,7 @@ export default function Chat() {
             key={id}
             type="button"
             aria-pressed={persona === id}
+            disabled={replaying}
             onClick={() => setPersona(id)}
             style={persona === id ? { outline: '3px solid currentColor', fontWeight: 'bold' } : undefined}
           >
@@ -115,7 +141,13 @@ export default function Chat() {
         ))}
       </div>
       <p>
-        <button type="button" disabled={busy || !persona} onClick={start}>Iniciar Teste</button>
+        <button type="button" disabled={busy || !persona} onClick={start}>Iniciar Teste</button>{' '}
+        <button type="button" disabled={!replaying && (starting || status === 'running')} onClick={toggleReplay}>
+          {replaying ? 'Parar replay' : 'Replay'}
+        </button>
+        {status === 'done' && runId && !replayEvents && (
+          <>{' '}<a href={`/api/runs/${encodeURIComponent(runId)}/export`} download>Baixar replay (JSON)</a></>
+        )}
       </p>
       {startError && <p role="alert">{startError}</p>}
       <p>Status: {statusText}</p>
