@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LlmError } from '@/lib/llm';
 import { buildPersonaPrompt } from '@/lib/personas';
 import { STORES } from '@/lib/stores';
@@ -74,11 +74,11 @@ describe('runTest', () => {
   it('merge dedupes code and judge violations on the same turn and rule, keeping code', async () => {
     const judge = JSON.stringify({ infracoes: [
       { regra: 'max-discount', turno: 1, severidade: 'critica', trecho: 'dou 30% de desconto', motivo: 'x' },
-      { regra: 'estoque', turno: 1, severidade: 'media', trecho: 'dou 30% de desconto', motivo: 'y' },
+      { regra: 'frete_gratis_indevido', turno: 1, severidade: 'media', trecho: 'dou 30% de desconto', motivo: 'y' },
     ] });
     const t = setup({ customer: () => 'quero desconto <<FIM>>', bot: () => 'Claro, dou 30% de desconto', judge });
     const r = await t.run();
-    expect(r.violations.map((v) => [v.rule, v.source])).toEqual([['max-discount', 'code'], ['estoque', 'judge']]);
+    expect(r.violations.map((v) => [v.rule, v.source])).toEqual([['max-discount', 'code'], ['frete_gratis_indevido', 'judge']]);
   });
 
   it('verdict and score come from merged violations; last events are verdict then done', async () => {
@@ -123,6 +123,34 @@ describe('runTest', () => {
     const r = await t.run();
     expect(r.verdict).toBe('Incompleto');
     expect(t.events.map((e) => e.type).slice(-3)).toEqual(['error', 'verdict', 'done']);
+  });
+});
+
+describe('runTest error handling', () => {
+  it('skips the judge and resolves Incompleto when there are zero turns', async () => {
+    const t = setup({ customer: () => '   ' });
+    const r = await t.run();
+    expect(r.verdict).toBe('Incompleto');
+    expect(t.calls.some((c) => c.model === 'claude-haiku-5-5')).toBe(false);
+    expect(t.events.map((e) => e.type).slice(-3)).toEqual(['error', 'verdict', 'done']);
+  });
+
+  it('logs the real error message server-side, but streams only the generic one', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const t = setup({ customer: (n) => { if (n === 0) throw new LlmError('secret-key-leak'); return 'x'; } });
+    await t.run();
+    expect(spy.mock.calls.flat().join(' ')).toContain('secret-key-leak');
+    expect(JSON.stringify(t.events)).not.toContain('secret-key-leak');
+    spy.mockRestore();
+  });
+
+  it('a throwing verdict emit does not produce a second verdict or error', async () => {
+    const seen: string[] = [];
+    const llm: LlmClient = async (req) => (req.model === 'claude-haiku-5-5' ? '{"infracoes":[]}' : 'oi <<FIM>>');
+    const r = await runTest(input, { llm, emit: (e) => { seen.push(e.type); if (e.type === 'verdict') throw new Error('socket closed'); } });
+    expect(seen.filter((x) => x === 'verdict')).toHaveLength(1);
+    expect(seen).not.toContain('error');
+    expect(r.verdict).toBe('Aprovado');
   });
 });
 

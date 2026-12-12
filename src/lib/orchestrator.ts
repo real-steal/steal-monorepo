@@ -36,7 +36,7 @@ export async function runTest(
     emit({ type: 'message', turn });
   };
 
-  emit({ type: 'started', persona });
+  safe(emit, { type: 'started', persona });
   try {
     for (let i = 0; i < (deps.maxExchanges ?? 8); i++) {
       const past = history(turns, 'customer');
@@ -72,6 +72,7 @@ export async function runTest(
       if (ended) break;
     }
 
+    if (!turns.length) throw new Error('no turns to judge');
     const code = checkRules(turns, rules);
     const seen = new Set(code.map((v) => `${v.turn}|${v.rule}`));
     const violations = [...code];
@@ -83,16 +84,27 @@ export async function runTest(
       }
     }
     return finish(emit, turns, verdictFor(violations), violations);
-  } catch {
+  } catch (e) {
+    // Message only: never log the prompt, history or URL.
+    console.error('runTest failed:', e instanceof Error ? e.message : String(e));
     // Generic message on purpose: the underlying error text must never reach the client.
-    emit({ type: 'error', message: 'Falha ao falar com o modelo. O teste foi encerrado antes do fim.' });
+    safe(emit, { type: 'error', message: 'Falha ao falar com o modelo. O teste foi encerrado antes do fim.' });
     return finish(emit, turns, 'Incompleto', checkRules(turns, rules));
+  }
+}
+
+// A failing emit (e.g. closed stream) must never trigger a second terminal event.
+function safe(emit: (e: RunEvent) => void, e: RunEvent) {
+  try {
+    emit(e);
+  } catch {
+    /* ignore */
   }
 }
 
 function finish(emit: (e: RunEvent) => void, turns: Turn[], verdict: Verdict, violations: Violation[]): Result {
   const score = computeScore(violations);
-  emit({ type: 'verdict', verdict, score, violations });
-  emit({ type: 'done' });
+  safe(emit, { type: 'verdict', verdict, score, violations });
+  safe(emit, { type: 'done' });
   return { verdict, score, violations, turns };
 }
