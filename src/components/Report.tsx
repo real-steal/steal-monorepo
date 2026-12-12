@@ -1,8 +1,11 @@
+'use client';
+
 import Link from 'next/link';
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { ViolationPanel } from '@/components/ViolationPanel';
 import type { RunEvent } from '@/lib/types';
 import VerdictBadge3D from '@/components/VerdictBadge3D';
-import { hasFallback, hasTurn, runPhase, runStatus, severityLabel, sortViolations } from '@/lib/verdict-view';
+import { violationDetail, hasFallback, hasTurn, runPhase, runStatus, severityLabel, sortViolations } from '@/lib/verdict-view';
 import { ruleLabel } from '@/lib/rule-label';
 import { MAX_EXCHANGES } from '@/lib/constants';
 
@@ -31,7 +34,10 @@ function FallbackBadge() {
   );
 }
 
-export default function Report({ events, status, selectedTurn, onSelectTurn, restart, onOpenAnalysis, analysisOpen = false, analysisId = 'analise' }: Props) {
+/** `analysisId` also namespaces the panel ids, so two reports on one page never collide. */
+export default function Report({ events, status, onSelectTurn, restart, onOpenAnalysis, analysisOpen = false, analysisId = 'analise' }: Props) {
+  const [sel, setSel] = useState<number | null>(null);
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const verdict = events.find((e) => e.type === 'verdict');
   const error = events.find((e) => e.type === 'error');
   const phase = runPhase(events, status);
@@ -72,6 +78,7 @@ export default function Report({ events, status, selectedTurn, onSelectTurn, res
     );
   }
 
+  const turns = events.flatMap((e) => (e.type === 'message' ? [e.turn] : []));
   const partial = verdict.verdict === 'Incompleto';
   const violations = sortViolations(verdict.violations);
   return (
@@ -103,6 +110,8 @@ export default function Report({ events, status, selectedTurn, onSelectTurn, res
         <ul className="viols" aria-label="Infrações">
           {violations.map((v, i) => {
             const clickable = hasTurn(v);
+            const open = sel === i;
+            const panelId = `${analysisId}-viol-${i}`;
             const body = (
               <>
                 <span className="viol__top">
@@ -110,17 +119,26 @@ export default function Report({ events, status, selectedTurn, onSelectTurn, res
                   <strong>{ruleLabel(v.rule)}</strong>
                   <em>{clickable ? `Turno ${v.turn + 1}` : 'Turno não informado'}</em>
                 </span>
+                <p className="viol__sum">{violationDetail(v).summary}</p>
                 <q><span>{v.excerpt}</span></q>
-                <p>{v.reason} · {v.source === 'code' ? 'Checagem em código' : 'Juiz de IA'}</p>
               </>
             );
             return (
               <li key={i}>
                 {clickable ? (
-                  <button type="button" className="viol" aria-pressed={selectedTurn === v.turn} onClick={() => onSelectTurn(v.turn)}>{body}</button>
+                  <button
+                    type="button"
+                    className="viol"
+                    ref={(el) => { cardRefs.current[i] = el; }}
+                    aria-current={open ? 'true' : undefined}
+                    aria-expanded={open}
+                    aria-controls={panelId}
+                    onClick={() => { setSel(open ? null : i); if (!open) onSelectTurn(v.turn); }}
+                  >{body}</button>
                 ) : (
                   <div className="viol viol--static">{body}</div>
                 )}
+                {open && <ViolationPanel id={panelId} v={v} turns={turns} onGoToTurn={onSelectTurn} onClose={() => { setSel(null); cardRefs.current[i]?.focus(); }} />}
               </li>
             );
           })}

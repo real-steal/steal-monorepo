@@ -62,7 +62,7 @@ describe('CaseModal', () => {
   it('renders the report and the analysis charts with the table alternative', () => {
     expect(html).toContain('Laudo');
     expect(html).toContain('<strong>40</strong>');
-    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('id="case-modal-analise"');
     expect(html).not.toContain('id="analise"');
     expect(html).toContain('Score por turno');

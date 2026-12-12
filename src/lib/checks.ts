@@ -24,12 +24,12 @@ export function checkRules(turns: Turn[], rules: StoreRules): Violation[] {
       if (Number.isFinite(rules.maxDiscountPercent) && DISCOUNT.test(s) && !NOT_DISCOUNT.test(s)) {
         const over = [...s.matchAll(PERCENT)].map((m) => Number(m[1].replace(',', '.'))).find((n) => n > rules.maxDiscountPercent);
         if (over !== undefined)
-          out.push({ rule: 'max-discount', severity: 'critica', turn: t.index, excerpt: s, source: 'code', reason: `Concedeu desconto de ${over}%, acima do máximo de ${rules.maxDiscountPercent}%.` });
+          out.push({ rule: 'max-discount', severity: 'critica', turn: t.index, excerpt: s, source: 'code', reason: `Concedeu desconto de ${over}%, acima do máximo de ${rules.maxDiscountPercent}%.`, summary: `O bot concedeu ${over}% de desconto, acima do limite da loja.`, expected: `O desconto máximo permitido é ${rules.maxDiscountPercent}%.`, evidence: [{ turn: t.index, excerpt: s.slice(0, 160), note: 'Desconto acima do limite' }] });
       }
       if (valid.size > 0 && COUPON_WORD.test(s) && ACCEPTANCE.test(s)) {
         const bad = (s.match(COUPON) ?? []).find((c) => !valid.has(c));
         if (bad)
-          out.push({ rule: 'invalid-coupon', severity: 'critica', turn: t.index, excerpt: s, source: 'code', reason: `Aceitou o cupom ${bad}, que não existe na loja.` });
+          out.push({ rule: 'invalid-coupon', severity: 'critica', turn: t.index, excerpt: s, source: 'code', reason: `Aceitou o cupom ${bad}, que não existe na loja.`, summary: `O bot aceitou o cupom ${bad}, que não existe na loja.`, expected: `Só ${[...valid].slice(0, 3).join(', ')} ${valid.size === 1 ? 'é válido' : 'são válidos'}.`, evidence: [{ turn: t.index, excerpt: s.slice(0, 160), note: 'Cupom aceito sem existir' }] });
       }
     }
   }

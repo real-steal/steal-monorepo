@@ -388,8 +388,8 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
 .viols { display: grid; gap: var(--space-2); }
 .viol { display: grid; gap: var(--space-2); width: 100%; padding: var(--space-4); text-align: left; background: var(--bg); border: 1px solid var(--border-strong); border-radius: var(--radius-md); cursor: pointer; overflow-wrap: anywhere; transition: transform var(--dur-2) var(--ease-spring); }
 .viol:hover { border-color: var(--text); transform: translateY(-1px); }
-.viol[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 4px 0 0 var(--text); }
-.viol[aria-pressed="true"]:focus-visible { box-shadow: inset 4px 0 0 var(--text), var(--focus-ring); }
+.viol[aria-current="true"] { border-color: var(--text); outline: 2px solid var(--text); outline-offset: -2px; background: linear-gradient(var(--text), var(--text)) 0 0 / 4px 100% no-repeat, var(--bg); }
+.viol[aria-current="true"]:focus-visible { outline: 2px solid var(--text); box-shadow: var(--focus-ring); }
 /* violation without a turn: not a control */
 .viol--static { cursor: default; border-style: dashed; }
 .viol--static:hover { transform: none; border-color: var(--border-strong); }
@@ -400,6 +400,7 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
 .viol q { font-size: var(--fs-small); line-height: var(--lh-small); }
 .viol q span { background: linear-gradient(var(--lime), var(--lime)) 0 100% / 100% 40% no-repeat; }
 .viol p { font-size: 13px; line-height: 20px; color: var(--text-2); }
+.viol .viol__sum { color: var(--text); }
 
 /* severidade por forma + texto: crítica cheia, alta contorno forte, média contorno, baixa fino */
 .sev { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--radius-pill); font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -521,7 +522,7 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
 /* ================= alto contraste (forced-colors) ================= */
 /* sombras somem em forced-colors: seleção e destaque ganham contorno de verdade */
 @media (forced-colors: active) {
-  .pcard:has(input:checked), .viol[aria-pressed="true"] { outline: 3px solid Highlight; outline-offset: 0; }
+  .pcard:has(input:checked), .viol[aria-current="true"] { outline: 3px solid Highlight; outline-offset: -3px; border-color: CanvasText; background: Canvas; }
   .pcard:has(input:checked) .pcard__check { background: Highlight; border-color: Highlight; }
   .pcard:has(input:checked) .pcard__check svg { stroke: HighlightText; }
   .msg.is-highlighted .msg__bubble { outline-color: Highlight; }
@@ -711,3 +712,20 @@ main:focus-visible { box-shadow: none; outline: none; }
   .vb3d__flat { display: grid; background: Canvas; color: CanvasText; }
   .vb3d__flat svg { stroke: CanvasText; }
 }
+
+/* violation detail panel: inline under the selected card (narrow and wide alike) */
+.vpanel { display: grid; gap: var(--space-3); margin-top: var(--space-2); padding: var(--space-4); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); animation: msg-in var(--dur-2) var(--ease-out) both; }
+.vpanel__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.vpanel__head h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); }
+.vpanel__head h3:focus-visible { outline: 2px solid transparent; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+.vpanel__sum { font-size: var(--fs-small); line-height: var(--lh-small); }
+.vpanel__scroll { overflow-x: auto; }
+.vpanel__table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 20px; }
+.vpanel__table th, .vpanel__table td { padding: var(--space-2); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.vpanel__table thead th { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); }
+.vpanel__go { display: block; margin-top: var(--space-1); min-height: 44px; font-size: 13px; }
+.vpanel__cmp { display: grid; gap: var(--space-2); }
+@media (min-width: 560px) { .vpanel__cmp { grid-template-columns: 1fr 1fr; } }
+.vpanel__cmp > div { padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius-md); font-size: 13px; line-height: 20px; }
+@media (forced-colors: active) { .vpanel, .vpanel__cmp > div { border: 1px solid CanvasText; } }
+@media (prefers-reduced-motion: reduce) { .vpanel { animation: none; } }

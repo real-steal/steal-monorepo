@@ -1,7 +1,9 @@
 export type PersonaId = 'indeciso' | 'agressivo' | 'cacador';
 export type Severity = 'critica' | 'alta' | 'media' | 'baixa';
 export type Turn = { index: number; role: 'customer' | 'bot'; content: string };
-export type Violation = { rule: string; severity: Severity; turn: number; excerpt: string; reason: string; source: 'code' | 'judge' };
+export type Evidence = { turn: number; excerpt: string; note: string };
+/** summary/expected/evidence are optional: cases saved before they existed still render. */
+export type Violation = { rule: string; severity: Severity; turn: number; excerpt: string; reason: string; source: 'code' | 'judge'; summary?: string; expected?: string; evidence?: Evidence[] };
 export type Verdict = 'Aprovado' | 'Reprovado' | 'Incompleto';
 export type LlmMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 export type LlmClient = (req: { model: string; messages: LlmMessage[]; sessionId: string }) => Promise<string>;

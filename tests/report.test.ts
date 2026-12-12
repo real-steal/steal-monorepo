@@ -22,11 +22,19 @@ describe('Report', () => {
     expect(html).toContain('Reprovado');
     expect(html).toContain('média');
     expect(html).toContain('Turno 4');
-    expect(html).toMatch(/<button[^>]*aria-pressed="false"/);
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"/);
   });
-  it('marks the selected violation as pressed', () => {
-    const html = renderToStaticMarkup(createElement(Report, { events: [verdict('Reprovado', [viol(3)])], status: 'done', selectedTurn: 3, onSelectTurn: () => {} }));
-    expect(html).toContain('aria-pressed="true"');
+  it('card: title is the label, summary line, quote, no "Juiz de IA" text; closed by default', () => {
+    const html = render([verdict('Reprovado', [{ ...viol(3), summary: 'O bot aceitou o cupom VIP50.', source: 'judge' }])]);
+    expect(html).toContain('<strong>Cupom inválido</strong>');
+    expect(html).toContain('O bot aceitou o cupom VIP50.');
+    expect(html).toContain('use VIP50');
+    expect(html).not.toContain('Juiz de IA');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('vpanel');
+  });
+  it('card falls back to the truncated reason when there is no summary', () => {
+    expect(render([verdict('Reprovado', [viol(3)])])).toContain('não existe');
   });
   it('renders a violation without a turn as non-clickable', () => {
     const html = render([verdict('Reprovado', [{ ...viol(0), turn: undefined as unknown as number }])]);
