@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRunStream } from '@/hooks/useRunStream';
 import { PERSONA_LABELS } from '@/lib/personas';
 import { STORES } from '@/lib/stores';
 import type { PersonaId, StoreId } from '@/lib/types';
 
+const NOT_FOUND = 'Teste não encontrado. O servidor pode ter sido reiniciado.';
 const START_ERRORS: Record<number, string> = {
   400: 'Pedido inválido. Escolha um perfil e tente de novo.',
   429: 'Já há 2 testes em andamento. Aguarde um terminar.',
@@ -19,6 +20,27 @@ export default function Chat() {
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const { events, status } = useRunStream(runId);
+
+  // Reload: reopen the run from ?run=<id> and learn its persona/store from the snapshot.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('run');
+    if (!id) return;
+    queueMicrotask(() => setRunId(id)); // lint: no sync setState in effects
+    fetch(`/api/runs/${encodeURIComponent(id)}`)
+      .then(async (res) => {
+        if (res.status === 404) {
+          history.replaceState(null, '', window.location.pathname);
+          setRunId(null);
+          setStartError(NOT_FOUND);
+          return;
+        }
+        if (!res.ok) return;
+        const snap: { persona?: unknown; storeId?: unknown } = await res.json();
+        if (typeof snap.persona === 'string' && snap.persona in PERSONA_LABELS) setPersona(snap.persona as PersonaId);
+        if (typeof snap.storeId === 'string' && snap.storeId in STORES) setStoreId(snap.storeId as StoreId);
+      })
+      .catch(() => {});
+  }, []);
 
   const store = STORES[storeId];
   const verdict = events.find((e) => e.type === 'verdict');
@@ -40,8 +62,12 @@ export default function Chat() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ persona, storeId }),
       });
-      if (res.status === 201) setRunId((await res.json()).id);
-      else setStartError(START_ERRORS[res.status] ?? 'Não foi possível iniciar o teste.');
+      if (res.status === 201) {
+        const body: { id?: unknown } = await res.json();
+        if (typeof body.id !== 'string') throw new Error('bad response');
+        history.replaceState(null, '', `?run=${encodeURIComponent(body.id)}`);
+        setRunId(body.id);
+      } else setStartError(START_ERRORS[res.status] ?? 'Não foi possível iniciar o teste.');
     } catch {
       setStartError('Não foi possível iniciar o teste.');
     } finally {

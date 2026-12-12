@@ -130,6 +130,34 @@ describe('GET /api/runs/[id]/events', () => {
     expect(parse(await res.text())).toHaveLength(5);
   });
 
+  it('reconnect mid-run with from=0 replays history then continues, no duplicates or gaps', async () => {
+    let open!: () => void;
+    const second = new Promise<void>((r) => (open = r));
+    setRunTestImpl((async (_i: unknown, d: { emit: (e: RunEvent) => void }) => {
+      scripted.slice(0, 2).forEach(d.emit);
+      await second;
+      scripted.slice(2).forEach(d.emit);
+    }) as never);
+    const { id } = await (await post({ persona: 'indeciso' })).json();
+    await tick();
+    const res = await events(id, '?from=0');
+    open();
+    expect(parse(await res.text()).map((m) => m.id)).toEqual(['0', '1', '2', '3', '4']);
+  });
+
+  it('from beyond the size waits and delivers only new events', async () => {
+    let open!: () => void;
+    gate = new Promise((r) => (open = r));
+    const { id } = await (await post({ persona: 'indeciso' })).json();
+    const ac = new AbortController();
+    const res = await events(id, '?from=99', ac.signal);
+    open();
+    await tick();
+    expect(getRun(id)?.status).toBe('done'); // run finished, stream still open and empty
+    ac.abort();
+    expect(await res.text()).toBe('');
+  });
+
   it('404 for unknown id', async () => {
     expect((await events('nope')).status).toBe(404);
   });
