@@ -172,8 +172,10 @@ export default function Chat() {
                   key={i}
                   id={`turn-${e.turn.index}`}
                   data-turn={e.turn.index}
+                  aria-current={selectedTurn === e.turn.index ? 'true' : undefined}
                   className={`msg ${customer ? 'customer' : 'bot'}${selectedTurn === e.turn.index ? ' is-highlighted' : ''}`}
                 >
+                  <div className="msg-turn">Turno {e.turn.index + 1}</div>
                   <div className="msg-who">{customer ? 'Cliente' : 'Bot'}</div>
                   <div className="msg-body">{e.turn.content}</div>
                 </div>

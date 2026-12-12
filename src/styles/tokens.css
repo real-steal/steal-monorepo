@@ -35,6 +35,7 @@
   --action-hover: #262624;
   --focus: var(--ink);
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus);
+  --action-disabled-selected: #3a3a37;
   --danger: #b42318;
   --highlight: var(--lime); /* brand marker behind text, always with ink text and an outline */
 }

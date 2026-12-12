@@ -3,7 +3,7 @@ import { buildBotPrompt } from './demo-bot';
 import { judge } from './judge';
 import { buildPersonaPrompt } from './personas';
 import type { LlmClient, LlmMessage, PersonaId, RunEvent, Store, Turn, Verdict, Violation } from './types';
-import { WEBHOOK_FALLBACK_TEXT } from './verdict-view';
+import { WEBHOOK_FALLBACK_TEXT } from './constants';
 
 export const PERSONA_MODEL = 'glm-5.3-flash';
 export const BOT_MODEL = 'glm-5.3-flash';

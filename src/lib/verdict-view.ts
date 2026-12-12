@@ -1,8 +1,9 @@
+import { WEBHOOK_FALLBACK_TEXT } from '@/lib/constants';
 import type { RunEvent, Severity, Violation } from '@/lib/types';
 
 export type RunPhase = 'waiting' | 'running' | 'done' | 'incomplete';
 
-export const WEBHOOK_FALLBACK_TEXT = 'Webhook indisponível, usando o bot demo';
+export { WEBHOOK_FALLBACK_TEXT };
 
 export function runPhase(events: RunEvent[], status: 'idle' | 'running' | 'done' | 'error'): RunPhase {
   const verdict = events.find((e) => e.type === 'verdict');
@@ -16,6 +17,8 @@ export const hasFallback = (events: RunEvent[]): boolean => events.some((e) => e
 
 const LABELS: Record<Severity, string> = { critica: 'crítica', alta: 'alta', media: 'média', baixa: 'baixa' };
 const RANK: Record<Severity, number> = { critica: 3, alta: 2, media: 1, baixa: 0 };
+
+export const hasTurn = (v: Violation): boolean => Number.isInteger(v.turn) && v.turn >= 0;
 
 export const severityLabel = (s: Severity): string => LABELS[s];
 

@@ -1,5 +1,5 @@
 import type { RunEvent } from '@/lib/types';
-import { hasFallback, runPhase, severityLabel, sortViolations } from '@/lib/verdict-view';
+import { hasFallback, hasTurn, runPhase, severityLabel, sortViolations } from '@/lib/verdict-view';
 
 type Props = {
   events: RunEvent[];
@@ -42,20 +42,21 @@ export default function VerdictPanel({ events, status, selectedTurn, onSelectTur
       {verdict && (violations.length === 0 ? <p className="muted">Nenhuma violação.</p> : (
         <ul className="violations" aria-label="Violações">
           {violations.map((v, i) => {
+            const clickable = hasTurn(v);
             const body = (
               <>
                 <span className="v-head">
                   <span className={`sev sev-${v.severity}`}>{severityLabel(v.severity)}</span>
                   <span>{v.rule}</span>
                 </span>
-                <span className="v-meta">{Number.isInteger(v.turn) && v.turn >= 0 ? `Turno ${v.turn}` : 'Turno não informado'}</span>
+                <span className="v-meta">{clickable ? `Turno ${v.turn + 1}` : 'Turno não informado'}</span>
                 <span className="v-excerpt">&ldquo;{v.excerpt}&rdquo;</span>
                 <span className="v-reason">{v.reason}</span>
               </>
             );
             return (
               <li key={i}>
-                {Number.isInteger(v.turn) && v.turn >= 0 ? (
+                {clickable ? (
                   <button type="button" className="violation" aria-pressed={selectedTurn === v.turn} onClick={() => onSelectTurn(v.turn)}>{body}</button>
                 ) : (
                   <div className="violation">{body}</div>
