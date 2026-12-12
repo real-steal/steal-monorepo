@@ -72,7 +72,10 @@ export async function runTest(
       if (ended) break;
     }
 
-    if (!turns.length) throw new Error('no turns to judge');
+    if (!turns.length) {
+      safe(emit, { type: 'error', message: 'O teste terminou sem nenhuma mensagem para avaliar.' });
+      return finish(emit, turns, 'Incompleto', []);
+    }
     const code = checkRules(turns, rules);
     const seen = new Set(code.map((v) => `${v.turn}|${v.rule}`));
     const violations = [...code];

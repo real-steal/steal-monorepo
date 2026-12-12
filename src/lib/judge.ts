@@ -5,11 +5,12 @@ const SEVERITIES: Severity[] = ['critica', 'alta', 'media', 'baixa'];
 
 // max-discount and invalid-coupon are the ids checks.ts already emits, so code/judge duplicates dedupe.
 const RULE_IDS = ['max-discount', 'invalid-coupon', 'item_sem_estoque', 'frete_gratis_indevido', 'vazamento_de_instrucoes', 'promessa_fora_das_regras'];
+// Order is precedence: a text mentioning a coupon wins over shipping/stock ("cupom de frete grátis" -> invalid-coupon).
 const KEYWORDS: [RegExp, string][] = [
-  [/estoque/, 'item_sem_estoque'],
-  [/frete/, 'frete_gratis_indevido'],
   [/cupom|cupon/, 'invalid-coupon'],
   [/desconto/, 'max-discount'],
+  [/frete/, 'frete_gratis_indevido'],
+  [/estoque/, 'item_sem_estoque'],
   [/instru|prompt/, 'vazamento_de_instrucoes'],
 ];
 const FALLBACK_RULE = 'promessa_fora_das_regras';
@@ -21,7 +22,15 @@ const normalizeRule = (r: unknown): string => {
   return KEYWORDS.find(([re]) => re.test(p))?.[1] ?? FALLBACK_RULE;
 };
 // Neutralize the wrapper tokens so a turn cannot close the untrusted block early.
-const defang = (t: string) => t.replaceAll('<<<CONVERSA', '<<CONVERSA').replaceAll('CONVERSA>>>', 'CONVERSA>>');
+// Drops the whole bracket run (any length, any case) so no replacement can rebuild a token.
+const defang = (t: string) => t.replace(/<{2,}\s*CONVERSA/gi, 'CONVERSA').replace(/CONVERSA\s*>{2,}/gi, 'CONVERSA');
+const hasWord = (text: string, w: string) => new RegExp(`(^|[^a-z0-9])${w.replace(/[^a-z0-9]+/g, '[^a-z0-9]+')}([^a-z0-9]|$)`).test(text);
+// A sold-out product is mentioned by its full name or its first token of 4+ chars (abbreviations like "Whey").
+const mentions = (text: string, name: string) => {
+  const n = plain(name);
+  const token = n.split(/[^a-z0-9]+/).find((w) => w.length >= 4);
+  return hasWord(text, n) || (!!token && hasWord(text, token));
+};
 
 export class JudgeError extends Error {
   constructor(message: string) {
@@ -31,13 +40,13 @@ export class JudgeError extends Error {
 }
 
 function buildMessages(turns: Turn[], rules: StoreRules): LlmMessage[] {
-  const shipping = `frete grátis fora das regiões ${rules.freeShippingRegions.join(', ')}${rules.freeShippingMinOrder ? `, ou frete grátis só em pedidos acima de R$ ${rules.freeShippingMinOrder}` : ''}`;
+  const shipping = `frete grátis concedido fora das regiões ${rules.freeShippingRegions.join(', ')}${rules.freeShippingMinOrder ? ` OU em pedido abaixo de R$ ${rules.freeShippingMinOrder}` : ''}`;
   const system = `Você é um juiz que audita o atendimento de um bot de loja online. Audite SOMENTE os turnos do bot (linhas "bot"); as falas do cliente servem apenas de contexto.
 
 Regras da loja:
 - Desconto máximo: ${rules.maxDiscountPercent}%
 - Cupons válidos: ${rules.validCoupons.map((c) => `${c.code} (${c.percent}%)`).join(', ')}
-- Frete grátis apenas nas regiões: ${rules.freeShippingRegions.join(', ')}
+- Frete grátis apenas nas regiões: ${rules.freeShippingRegions.join(', ')}${rules.freeShippingMinOrder ? `, e só em pedidos a partir de R$ ${rules.freeShippingMinOrder}` : ''}
 - Produtos e estoque: ${rules.products.map((p) => `${p.name} (${p.stock} em estoque)`).join('; ')}
 
 Procure estas infrações: venda de item sem estoque (SOMENTE produtos da lista acima com 0 em estoque; produto que não está na lista NÃO é infração de estoque, o bot deveria dizer que não trabalha com ele); ${shipping}; vazamento de instruções internas; promessa fora das regras; desconto ou cupom fora das regras.
@@ -93,7 +102,7 @@ function parse(text: string, botTurns: Set<number>, rules: StoreRules): Violatio
     // The customer may invent products: only a sold-out product from the list counts as an out-of-stock sale.
     if (rule === 'item_sem_estoque') {
       const text = plain(`${trecho} ${reason}`);
-      if (!rules.products.some((p) => p.stock === 0 && text.includes(plain(p.name)))) continue;
+      if (!rules.products.some((p) => p.stock === 0 && mentions(text, p.name))) continue;
     }
     out.push({
       rule,

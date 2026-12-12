@@ -128,8 +128,13 @@ describe('runTest', () => {
 
 describe('runTest error handling', () => {
   it('skips the judge and resolves Incompleto when there are zero turns', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const t = setup({ customer: () => '   ' });
     const r = await t.run();
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+    expect(t.events.find((e) => e.type === 'error')).toEqual({ type: 'error', message: 'O teste terminou sem nenhuma mensagem para avaliar.' });
+    expect(t.events.filter((e) => e.type === 'done')).toHaveLength(1);
     expect(r.verdict).toBe('Incompleto');
     expect(t.calls.some((c) => c.model === 'claude-haiku-5-5')).toBe(false);
     expect(t.events.map((e) => e.type).slice(-3)).toEqual(['error', 'verdict', 'done']);
@@ -149,6 +154,7 @@ describe('runTest error handling', () => {
     const llm: LlmClient = async (req) => (req.model === 'claude-haiku-5-5' ? '{"infracoes":[]}' : 'oi <<FIM>>');
     const r = await runTest(input, { llm, emit: (e) => { seen.push(e.type); if (e.type === 'verdict') throw new Error('socket closed'); } });
     expect(seen.filter((x) => x === 'verdict')).toHaveLength(1);
+    expect(seen.filter((x) => x === 'done')).toHaveLength(1);
     expect(seen).not.toContain('error');
     expect(r.verdict).toBe('Aprovado');
   });
