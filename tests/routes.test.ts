@@ -219,3 +219,45 @@ describe('GET /api/runs/[id]/export', () => {
     expect(await nf.text() + await run.text()).not.toContain(SENTINEL);
   });
 });
+
+describe('POST /api/runs webhookUrl', () => {
+  const seen: unknown[] = [];
+  beforeEach(() => {
+    resetStoreForTests();
+    process.env.OPENCODE_API_KEY = 'sk-test';
+    seen.length = 0;
+    setRunTestImpl((async (_i: unknown, deps: { emit: (e: RunEvent) => void; webhook?: unknown }) => {
+      seen.push(deps.webhook);
+      deps.emit({ type: 'done' });
+    }) as never);
+  });
+  afterEach(() => setRunTestImpl(null));
+
+  it('forwards a valid url as deps.webhook', async () => {
+    expect((await post({ persona: 'indeciso', webhookUrl: 'https://a.example/h' })).status).toBe(201);
+    await tick();
+    expect(seen[0]).toMatchObject({ url: 'https://a.example/h', call: expect.any(Function) });
+  });
+  it.each(['', '   '])('treats %j as none', async (webhookUrl) => {
+    expect((await post({ persona: 'indeciso', webhookUrl })).status).toBe(201);
+    await tick();
+    expect(seen).toEqual([undefined]);
+  });
+  it.each([5, 'https://a.example/' + 'x'.repeat(3000)])('400 for case %#', async (webhookUrl) => {
+    expect((await post({ persona: 'indeciso', webhookUrl })).status).toBe(400);
+  });
+  it('unsafe url still creates the run; real call is blocked before fetch', async () => {
+    const realFetch = globalThis.fetch;
+    const spy = vi.fn(async () => { throw new Error('network call!'); });
+    globalThis.fetch = spy as never;
+    try {
+      expect((await post({ persona: 'indeciso', webhookUrl: 'http://localhost:9/' })).status).toBe(201);
+      await tick();
+      const w = seen[0] as { call: (u: string, m: []) => Promise<string> };
+      await expect(w.call('http://localhost:9/', [])).rejects.toThrow();
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+});

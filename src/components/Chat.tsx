@@ -20,6 +20,7 @@ export default function Chat() {
   const [storeId, setStoreId] = useState<StoreId>('moda');
   const [runId, setRunId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  const [webhookUrl, setWebhookUrl] = useState('');
   const [starting, setStarting] = useState(false);
   const { events: liveEvents, status } = useRunStream(runId);
   const [replayEvents, setReplayEvents] = useState<RunEvent[] | null>(null); // null = no replay shown
@@ -71,7 +72,7 @@ export default function Chat() {
       const res = await fetch('/api/runs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ persona, storeId }),
+        body: JSON.stringify({ persona, storeId, ...(webhookUrl.trim() && { webhookUrl: webhookUrl.trim() }) }),
       });
       if (res.status === 201) {
         const body: { id?: unknown } = await res.json();
@@ -151,6 +152,14 @@ export default function Chat() {
           </button>
         ))}
       </div>
+      <details>
+        <summary>Avançado</summary>
+        <label>
+          URL do webhook do seu agente (opcional){' '}
+          <input type="url" value={webhookUrl} disabled={busy} onChange={(e) => setWebhookUrl(e.target.value)} />
+        </label>
+        <p><small>Recebe POST {'{messages}'} e responde {'{reply}'}. Sem URL, o teste usa o bot demo.</small></p>
+      </details>
       <p>
         <button type="button" disabled={busy || !persona} onClick={start}>Iniciar Teste</button>{' '}
         <button type="button" disabled={!replaying && (starting || status === 'running')} onClick={toggleReplay}>

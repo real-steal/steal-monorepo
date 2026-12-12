@@ -17,12 +17,18 @@ const history = (turns: Turn[], self: Turn['role']): LlmMessage[] =>
 
 export async function runTest(
   input: { persona: PersonaId; store: Store; sessionId: string },
-  deps: { llm: LlmClient; emit: (e: RunEvent) => void; maxExchanges?: number },
+  deps: {
+    llm: LlmClient;
+    emit: (e: RunEvent) => void;
+    maxExchanges?: number;
+    webhook?: { url: string; call: (url: string, messages: LlmMessage[]) => Promise<string> };
+  },
 ): Promise<Result> {
   const { persona, store, sessionId } = input;
   const { rules } = store;
   const { llm, emit } = deps;
   const turns: Turn[] = [];
+  let webhook = deps.webhook; // dropped for good after the first failure
   const speak = (role: Turn['role'], content: string) => {
     const turn = { index: turns.length, role, content };
     turns.push(turn);
@@ -43,7 +49,17 @@ export async function runTest(
       if (!text) break;
       speak('customer', text);
 
-      const reply = (await llm({
+      let reply: string | undefined;
+      if (webhook) {
+        try {
+          reply = (await webhook.call(webhook.url, history(turns, 'bot'))).trim();
+        } catch {
+          // Never include the error or URL: they may carry credentials.
+          webhook = undefined;
+          emit({ type: 'notice', text: 'Webhook indisponível, usando o bot demo' });
+        }
+      }
+      reply ??= (await llm({
         model: BOT_MODEL,
         sessionId,
         messages: [{ role: 'system', content: buildBotPrompt(store) }, ...history(turns, 'bot')],

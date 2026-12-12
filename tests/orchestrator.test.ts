@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { LlmError } from '@/lib/llm';
 import { buildPersonaPrompt } from '@/lib/personas';
 import { STORES } from '@/lib/stores';
+import { buildBotPrompt } from '@/lib/demo-bot';
 import { runTest } from '@/lib/orchestrator';
+import { callWebhook, WebhookError } from '@/lib/webhook';
 import type { LlmClient, LlmMessage, RunEvent } from '@/lib/types';
 
 const input = { persona: 'indeciso' as const, store: STORES.moda, sessionId: 'sess-1' };
@@ -20,7 +22,7 @@ function setup(s: Script) {
     return (s.bot ?? (() => 'ok'))(counts.bot++);
   };
   const events: RunEvent[] = [];
-  const run = (extra: { maxExchanges?: number } = {}) => runTest(input, { llm, emit: (e) => events.push(e), ...extra });
+  const run = (extra: { maxExchanges?: number; webhook?: { url: string; call: (url: string, m: LlmMessage[]) => Promise<string> } } = {}) => runTest(input, { llm, emit: (e) => events.push(e), ...extra });
   const messages = () => events.flatMap((e) => (e.type === 'message' ? [e.turn] : []));
   return { calls, events, run, messages };
 }
@@ -121,5 +123,51 @@ describe('runTest', () => {
     const r = await t.run();
     expect(r.verdict).toBe('Incompleto');
     expect(t.events.map((e) => e.type).slice(-3)).toEqual(['error', 'verdict', 'done']);
+  });
+});
+
+describe('runTest webhook', () => {
+  const NOTICE = 'Webhook indisponível, usando o bot demo';
+  const notices = (events: RunEvent[]) => events.filter((e) => e.type === 'notice');
+  const botLines = (t: ReturnType<typeof setup>) => t.messages().filter((m) => m.role === 'bot').map((m) => m.content);
+
+  it('(a) bot turn comes from the webhook, with customer as user', async () => {
+    const t = setup({ customer: (n) => `c${n}`, bot: () => 'demo' });
+    const seen: LlmMessage[][] = [];
+    const call = async (_u: string, m: LlmMessage[]) => (seen.push(m), `w${seen.length}`);
+    await t.run({ maxExchanges: 2, webhook: { url: 'https://a.example/h', call } });
+    expect(botLines(t)).toEqual(['w1', 'w2']);
+    expect(seen[0]).toEqual([{ role: 'user', content: 'c0' }]);
+    expect(seen[1]).toEqual([{ role: 'user', content: 'c0' }, { role: 'assistant', content: 'w1' }, { role: 'user', content: 'c1' }]);
+    expect(t.calls.some((c) => c.messages[0].content === buildBotPrompt(STORES.moda))).toBe(false);
+    expect(notices(t.events)).toHaveLength(0);
+  });
+
+  it('(b) WebhookError redoes the turn with the demo bot, one notice, no more webhook calls', async () => {
+    const t = setup({ bot: () => 'demo' });
+    let n = 0;
+    const call = async () => { n++; throw new WebhookError('boom'); };
+    await t.run({ maxExchanges: 3, webhook: { url: 'https://a.example/h', call } });
+    expect(n).toBe(1);
+    expect(botLines(t)).toEqual(['demo', 'demo', 'demo']);
+    expect(notices(t.events)).toEqual([{ type: 'notice', text: NOTICE }]);
+  });
+
+  it('falls back on any thrown error and never leaks the url', async () => {
+    const t = setup({});
+    await t.run({ maxExchanges: 1, webhook: { url: 'https://u:p@a.example/h?token=SECRET', call: async () => { throw new Error('x'); } } });
+    expect(notices(t.events)).toHaveLength(1);
+    expect(JSON.stringify(t.events)).not.toMatch(/SECRET|u:p/);
+  });
+
+  it('(c) unsafe url via real callWebhook: no fetch, falls back with notice', async () => {
+    const fetchImpl = (async () => { throw new Error('network call!'); }) as typeof fetch;
+    const call = (u: string, m: LlmMessage[]) => callWebhook(u, m, { fetchImpl, resolve: async () => ['127.0.0.1'] });
+    for (const url of ['http://localhost:9/', 'https://localhost:9/', 'https://10.0.0.1/x']) {
+      const t = setup({ bot: () => 'demo' });
+      await t.run({ maxExchanges: 2, webhook: { url, call } });
+      expect(botLines(t)).toEqual(['demo', 'demo']);
+      expect(notices(t.events)).toEqual([{ type: 'notice', text: NOTICE }]);
+    }
   });
 });

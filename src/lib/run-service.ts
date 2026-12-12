@@ -1,6 +1,7 @@
 import { createLlm } from './llm';
 import { STORES } from './stores';
 import { runTest } from './orchestrator';
+import { callWebhook, defaultResolve } from './webhook';
 import { appendEvent, createRun, getRun } from './run-store';
 import type { PersonaId, StoreId } from './types';
 
@@ -15,7 +16,7 @@ export const setRunTestImpl = (fn: typeof runTest | null) => {
   runner = fn ?? runTest;
 };
 
-export function startRun(persona: PersonaId, storeId: StoreId): { id: string } {
+export function startRun(persona: PersonaId, storeId: StoreId, webhookUrl?: string): { id: string } {
   const apiKey = process.env.OPENCODE_API_KEY;
   if (!apiKey) throw new MissingKeyError();
   const { id } = createRun(persona, storeId);
@@ -28,7 +29,11 @@ export function startRun(persona: PersonaId, storeId: StoreId): { id: string } {
   };
   // Background on purpose: the POST returns before the run finishes.
   void Promise.resolve()
-    .then(() => runner({ persona, store: STORES[storeId], sessionId: id }, { llm: createLlm({ apiKey, reserve: 'gpt-6-luna' }), emit }))
+    .then(() => runner({ persona, store: STORES[storeId], sessionId: id }, {
+      llm: createLlm({ apiKey, reserve: 'gpt-6-luna' }),
+      emit,
+      ...(webhookUrl && { webhook: { url: webhookUrl, call: (u, m) => callWebhook(u, m, { fetchImpl: fetch, resolve: defaultResolve }) } }),
+    }))
     .then(() => finish())
     .catch((err) => {
       console.error('run failed', id, err instanceof Error ? err.message : 'unknown');

@@ -15,9 +15,10 @@ export async function POST(request: Request) {
   if (typeof persona !== 'string' || !Object.hasOwn(PERSONA_LABELS, persona)) return Response.json({ error: 'invalid persona' }, { status: 400 });
   const store = typeof storeId === 'string' ? getStore(storeId) : undefined;
   if (!store) return Response.json({ error: 'loja inválida' }, { status: 400 });
-  if (webhookUrl !== undefined && typeof webhookUrl !== 'string') return Response.json({ error: 'invalid webhookUrl' }, { status: 400 });
+  if (webhookUrl !== undefined && typeof webhookUrl !== 'string') return Response.json({ error: 'URL do webhook inválida' }, { status: 400 });
+  if (typeof webhookUrl === 'string' && webhookUrl.length > 2048) return Response.json({ error: 'URL do webhook muito longa' }, { status: 400 });
   try {
-    return Response.json(startRun(persona as PersonaId, store.id), { status: 201 });
+    return Response.json(startRun(persona as PersonaId, store.id, typeof webhookUrl === 'string' ? webhookUrl.trim() || undefined : undefined), { status: 201 });
   } catch (err) {
     if (err instanceof TooManyRunsError) return Response.json({ error: 'too many active runs' }, { status: 429 });
     if (err instanceof MissingKeyError) return Response.json({ error: 'server misconfigured' }, { status: 500 });
