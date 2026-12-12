@@ -13,6 +13,8 @@ type Props = {
   restart?: ReactNode;
   /** Offer the recorded replay; off on the replay screen itself. */
   replayLink?: boolean;
+  /** Opens and scrolls to the detailed analysis. */
+  onOpenAnalysis?: () => void;
 };
 
 const ICON = { Aprovado: 'M5 12.5l4.5 4.5L19 7.5', Reprovado: 'M7 7l10 10M17 7L7 17', Incompleto: 'M6 12h12' } as const;
@@ -28,7 +30,7 @@ function FallbackBadge() {
   );
 }
 
-export default function Report({ events, status, selectedTurn, onSelectTurn, restart, replayLink = true }: Props) {
+export default function Report({ events, status, selectedTurn, onSelectTurn, restart, replayLink = true, onOpenAnalysis }: Props) {
   const verdict = events.find((e) => e.type === 'verdict');
   const error = events.find((e) => e.type === 'error');
   const phase = runPhase(events, status);
@@ -125,6 +127,7 @@ export default function Report({ events, status, selectedTurn, onSelectTurn, res
           })}
         </ul>
       )}
+      {onOpenAnalysis && <div className="actions"><button type="button" className="pill pill--sm pill--ghost" onClick={onOpenAnalysis}>Ver análise detalhada</button></div>}
       {partial && <div className="actions">{restart}{replayLink && <Link href="/replay" className="textlink">Ver replay gravado</Link>}</div>}
     </div>
   );

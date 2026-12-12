@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Analysis from '@/components/Analysis';
 import Report from '@/components/Report';
 import { RuleBox } from '@/components/StoreRules';
 import { scrollBehavior } from '@/lib/motion';
@@ -31,6 +32,7 @@ type Props = {
 export default function RunView({ storeId, personaId, events, status, statusLabel, recorded, problem, actions, restart }: Props) {
   const [target, setTarget] = useState<number | null>(null);
   const chatRef = useRef<HTMLDivElement>(null);
+  const analysisRef = useRef<HTMLDetailsElement>(null);
   const store = getStore(storeId)!;
   const persona = PERSONA_LABELS[personaId];
   const ui = runStatus(events, status);
@@ -49,6 +51,13 @@ export default function RunView({ storeId, personaId, events, status, statusLabe
   function goToTurn(index: number) {
     setTarget(index);
     document.getElementById(`turn-${index}`)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
+  }
+
+  function openAnalysis() {
+    const el = analysisRef.current;
+    if (!el) return;
+    el.open = true;
+    el.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
   }
 
   return (
@@ -106,10 +115,11 @@ export default function RunView({ storeId, personaId, events, status, statusLabe
               <div className="actions">{restart}<Link href="/#personas" className="textlink">Montar outro teste</Link></div>
             </div>
           ) : (
-            <Report events={events} status={status} selectedTurn={target} onSelectTurn={goToTurn} restart={restart} replayLink={!recorded} />
+            <Report events={events} status={status} selectedTurn={target} onSelectTurn={goToTurn} onOpenAnalysis={verdict ? openAnalysis : undefined} restart={restart} replayLink={!recorded} />
           )}
         </aside>
       </div>
+      {verdict && <Analysis ref={analysisRef} turns={turns} violations={violations} />}
     </>
   );
 }

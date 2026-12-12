@@ -35,7 +35,7 @@ export function checkRules(turns: Turn[], rules: StoreRules): Violation[] {
   return out;
 }
 
-const PENALTY: Record<Severity, number> = { critica: 40, alta: 25, media: 10, baixa: 5 };
+export const PENALTY: Record<Severity, number> = { critica: 40, alta: 25, media: 10, baixa: 5 };
 
 export const computeScore = (v: Violation[]): number => Math.max(0, 100 - v.reduce((n, x) => n + PENALTY[x.severity], 0));
 
