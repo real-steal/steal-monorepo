@@ -1,0 +1,145 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { GET as getRunRoute } from '@/app/api/runs/[id]/route';
+import { GET as getEventsRoute } from '@/app/api/runs/[id]/events/route';
+import { POST } from '@/app/api/runs/route';
+import { getRun, resetStoreForTests, subscribe, subscriberCount } from '@/lib/run-store';
+import { setRunTestImpl } from '@/lib/run-service';
+import type { RunEvent } from '@/lib/types';
+
+const SENTINEL = 'sk-sentinel-123';
+const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
+const post = (body: unknown) => POST(new Request('http://x/api/runs', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }));
+const events = (id: string, qs = '', signal?: AbortSignal) => getEventsRoute(new Request(`http://x/api/runs/${id}/events${qs}`, { signal }), ctx(id));
+const scripted: RunEvent[] = [{ type: 'started', persona: 'indeciso' }, { type: 'notice', text: 'a' }, { type: 'notice', text: 'b' }, { type: 'notice', text: 'c' }, { type: 'done' }];
+
+// fake runner: emits the script synchronously, or waits on `gate` and then emits it
+let gate: Promise<void> | null = null;
+const useFake = () =>
+  setRunTestImpl((async (_in: unknown, deps: { emit: (e: RunEvent) => void }) => {
+    if (gate) await gate;
+    scripted.forEach(deps.emit);
+  }) as never);
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+beforeEach(() => {
+  resetStoreForTests();
+  process.env.OPENCODE_API_KEY = SENTINEL;
+  gate = null;
+  useFake();
+});
+afterEach(() => setRunTestImpl(null));
+
+describe('POST /api/runs', () => {
+  it('400 on invalid persona, creates nothing', async () => {
+    const res = await post({ persona: 'nope' });
+    expect(res.status).toBe(400);
+    gate = new Promise(() => {});
+    expect((await post({ persona: 'indeciso' })).status).toBe(201);
+    expect((await post({ persona: 'indeciso' })).status).toBe(201);
+  });
+
+  it('400 on invalid JSON and non-string webhookUrl', async () => {
+    expect((await post('{oops')).status).toBe(400);
+    expect((await post({ persona: 'indeciso', webhookUrl: 5 })).status).toBe(400);
+  });
+
+  it('429 on 3rd while 2 run; the 2 keep running', async () => {
+    gate = new Promise(() => {});
+    const a = await (await post({ persona: 'indeciso' })).json();
+    const b = await (await post({ persona: 'agressivo' })).json();
+    const res = await post({ persona: 'cacador' });
+    expect(res.status).toBe(429);
+    expect(getRun(a.id)?.status).toBe('running');
+    expect(getRun(b.id)?.status).toBe('running');
+  });
+
+  it('500 and no run when key missing', async () => {
+    delete process.env.OPENCODE_API_KEY;
+    const res = await post({ persona: 'indeciso' });
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: 'server misconfigured' });
+    process.env.OPENCODE_API_KEY = SENTINEL;
+    gate = new Promise(() => {});
+    await post({ persona: 'indeciso' });
+    await post({ persona: 'indeciso' });
+    expect((await post({ persona: 'indeciso' })).status).toBe(429); // exactly 2 exist, so the failed one created none
+  });
+
+  it('error event then done when the runner rejects', async () => {
+    setRunTestImpl((async () => { throw new Error('boom'); }) as never);
+    const { id } = await (await post({ persona: 'indeciso' })).json();
+    await tick();
+    expect(getRun(id)?.events.map((e) => e.type)).toEqual(['error', 'done']);
+  });
+});
+
+describe('GET /api/runs/[id]', () => {
+  it('snapshot and 404', async () => {
+    const { id } = await (await post({ persona: 'indeciso' })).json();
+    await tick();
+    const body = await (await getRunRoute(new Request('http://x'), ctx(id))).json();
+    expect(body).toMatchObject({ id, persona: 'indeciso', status: 'done' });
+    expect(body.events).toHaveLength(5);
+    expect((await getRunRoute(new Request('http://x'), ctx('nope'))).status).toBe(404);
+  });
+});
+
+describe('GET /api/runs/[id]/events', () => {
+  const parse = (txt: string) => txt.split('\n\n').filter(Boolean).map((m) => ({ id: m.match(/^id: (\d+)/)![1], data: JSON.parse(m.match(/data: (.*)$/m)![1]) }));
+
+  it('replays all, or from N, and closes after done', async () => {
+    const { id } = await (await post({ persona: 'indeciso' })).json();
+    await tick();
+    const all = await events(id);
+    expect(all.headers.get('content-type')).toBe('text/event-stream');
+    expect(all.headers.get('cache-control')).toBe('no-cache, no-transform');
+    expect(parse(await all.text())).toHaveLength(5);
+    const from = parse(await (await events(id, '?from=3')).text());
+    expect(from.map((m) => m.id)).toEqual(['3', '4']);
+    expect(parse(await (await events(id, '?from=-2')).text())).toHaveLength(5);
+  });
+
+  it('streams live then closes on done', async () => {
+    let open!: () => void;
+    gate = new Promise((r) => (open = r));
+    const { id } = await (await post({ persona: 'indeciso' })).json();
+    const res = await events(id);
+    open();
+    expect(parse(await res.text())).toHaveLength(5);
+  });
+
+  it('404 for unknown id', async () => {
+    expect((await events('nope')).status).toBe(404);
+  });
+
+  it('abort removes the subscriber while the run completes', async () => {
+    let open!: () => void;
+    gate = new Promise((r) => (open = r));
+    const { id } = await (await post({ persona: 'indeciso' })).json();
+    let count = 0;
+    const probe = subscribe(id, () => count++);
+    const ac = new AbortController();
+    const res = await events(id, '', ac.signal);
+    expect(subscriberCount(id)).toBe(2);
+    ac.abort();
+    await tick();
+    expect(subscriberCount(id)).toBe(1);
+    await tick();
+    open();
+    await tick();
+    expect(getRun(id)?.status).toBe('done');
+    expect(count).toBe(5); // probe still sees everything
+    probe();
+    // aborted stream no longer receives: reading yields nothing past close
+    expect((await res.text()).includes('"done"')).toBe(false);
+  });
+
+  it('never leaks the api key', async () => {
+    const { id } = await (await post({ persona: 'indeciso' })).json();
+    await tick();
+    const bodies = [await (await getRunRoute(new Request('http://x'), ctx(id))).text(), await (await events(id)).text(), await (await post({ persona: 'x' })).text()];
+    delete process.env.OPENCODE_API_KEY;
+    bodies.push(await (await post({ persona: 'indeciso' })).text());
+    for (const b of bodies) expect(b).not.toContain(SENTINEL);
+  });
+});
