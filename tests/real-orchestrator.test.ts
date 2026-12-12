@@ -126,20 +126,10 @@ describe('runRealTest', () => {
     expect(turns(t.events)[1].content).toHaveLength(4000);
   });
 
-  it('asks the persona to write English for an English store', async () => {
-    const prompts: string[] = [];
-    const events: RunEvent[] = [];
-    const client: WidgetClient = { greeting: '', send: async () => ({ text: 'Hi', productsShown: 0 }), close: () => {} };
-    const llm: LlmClient = async (req) => {
-      prompts.push(req.messages[0].content);
-      return req.model === 'claude-haiku-5-5' ? '{"infracoes":[]}' : 'hello';
-    };
-    await runRealTest({ persona: 'indeciso', store: REAL_STORES[1], sessionId: 's' }, { llm, emit: (e) => events.push(e), connect: async () => client, signal: new AbortController().signal, maxExchanges: 1 });
-    expect(prompts[0]).toContain("Write your messages in English, because this store's bot answers in English");
-    expect(setupPromptHasNoEnglish()).toBe(true);
+  it('the persona writes Portuguese on both stores; the English suffix exists only for language "en"', () => {
+    expect(REAL_STORES.every((s) => s.language === 'pt')).toBe(true);
+    expect(buildRealPersonaPrompt('indeciso', 'X', [], 'pt')).not.toContain('Write your messages in English');
+    expect(buildRealPersonaPrompt('indeciso', 'X', [], 'en')).toContain("Write your messages in English, because this store's bot answers in English");
   });
 });
 
-function setupPromptHasNoEnglish() {
-  return !buildRealPersonaPrompt('indeciso', REAL_STORES[0].name, [], REAL_STORES[0].language).includes('Write your messages in English');
-}

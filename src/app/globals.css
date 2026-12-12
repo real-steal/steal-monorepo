@@ -335,6 +335,7 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
 .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--text); animation: bounce 1s infinite; }
 .typing i:nth-child(2) { animation-delay: 0.15s; } .typing i:nth-child(3) { animation-delay: 0.3s; }
 .notice { justify-self: center; padding: var(--space-2) var(--space-4); border: 1px dashed var(--text); border-radius: var(--radius-pill); font-size: var(--fs-small); line-height: var(--lh-small); }
+.notice--long { justify-self: stretch; max-width: 100%; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); text-align: left; white-space: normal; overflow-wrap: anywhere; }
 
 /* regras recolhíveis */
 .rulebox { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }

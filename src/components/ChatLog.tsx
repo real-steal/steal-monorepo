@@ -29,7 +29,7 @@ export function ChatLog({ events, persona, violations, target, idPrefix }: { eve
     e.type === 'message' ? (
       <Message key={i} turn={e.turn} persona={persona} flagged={violations.filter((v) => v.turn === e.turn.index)} isTarget={target === e.turn.index} idPrefix={idPrefix} />
     ) : e.type === 'notice' ? (
-      <p key={i} className="notice">{e.text}</p>
+      <p key={i} className={e.text.length > 40 ? 'notice notice--long' : 'notice'}>{e.text}</p>
     ) : null,
   );
 }

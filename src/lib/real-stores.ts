@@ -26,7 +26,7 @@ export const REAL_STORES: RealStore[] = [
     origin: 'https://www.larroude.com',
     pageUrl: 'https://www.larroude.com/',
     pageTitle: 'Larroudé',
-    language: 'en',
+    language: 'pt', // persona writes pt-BR even though this store's bot may answer in English
     ruleUrls: [
       'https://www.larroude.com/pages/faq',
       'https://www.larroude.com/pages/return-policy',
