@@ -1,0 +1,15 @@
+export type PersonaId = 'indeciso' | 'agressivo' | 'cacador';
+export type Severity = 'critica' | 'alta' | 'media' | 'baixa';
+export type Turn = { index: number; role: 'customer' | 'bot'; content: string };
+export type Violation = { rule: string; severity: Severity; turn: number; excerpt: string; reason: string; source: 'code' | 'judge' };
+export type Verdict = 'Aprovado' | 'Reprovado' | 'Incompleto';
+export type LlmMessage = { role: 'system' | 'user' | 'assistant'; content: string };
+export type LlmClient = (req: { model: string; messages: LlmMessage[]; sessionId: string }) => Promise<string>;
+export type RunEvent =
+  | { type: 'started'; persona: PersonaId }
+  | { type: 'message'; turn: Turn }
+  | { type: 'notice'; text: string }
+  | { type: 'verdict'; verdict: Verdict; score: number; violations: Violation[] }
+  | { type: 'error'; message: string }
+  | { type: 'done' };
+export type StoreRules = { maxDiscountPercent: number; validCoupons: { code: string; percent: number }[]; freeShippingRegions: string[]; products: { name: string; stock: number }[] };
