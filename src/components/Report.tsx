@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import type { RunEvent } from '@/lib/types';
-import { hasFallback, hasTurn, runPhase, runStatus, severityLabel, sortViolations } from '@/lib/verdict-view';
+import { hasFallback, hasTurn, runPhase, runStatus, severityLabel, sortViolations, VERDICT_ICON } from '@/lib/verdict-view';
 import { ruleLabel } from '@/lib/rule-label';
 import { MAX_EXCHANGES } from '@/lib/constants';
 
@@ -17,9 +17,9 @@ type Props = {
   /** Opens and scrolls to the detailed analysis. */
   onOpenAnalysis?: () => void;
   analysisOpen?: boolean;
+  /** Id of the analysis element; override when two reports share a page. */
+  analysisId?: string;
 };
-
-const ICON = { Aprovado: 'M5 12.5l4.5 4.5L19 7.5', Reprovado: 'M7 7l10 10M17 7L7 17', Incompleto: 'M6 12h12' } as const;
 
 function FallbackBadge() {
   return (
@@ -32,7 +32,7 @@ function FallbackBadge() {
   );
 }
 
-export default function Report({ events, status, selectedTurn, onSelectTurn, restart, replayLink = true, onOpenAnalysis, analysisOpen = false }: Props) {
+export default function Report({ events, status, selectedTurn, onSelectTurn, restart, replayLink = true, onOpenAnalysis, analysisOpen = false, analysisId = 'analise' }: Props) {
   const verdict = events.find((e) => e.type === 'verdict');
   const error = events.find((e) => e.type === 'error');
   const phase = runPhase(events, status);
@@ -81,7 +81,7 @@ export default function Report({ events, status, selectedTurn, onSelectTurn, res
       <p className="eyebrow">Laudo</p>
       <div className="verdict__top">
         <span className={`verdict__icon${verdict.verdict === 'Aprovado' ? '' : partial ? ' is-partial' : ' is-fail'}`} aria-hidden>
-          <svg viewBox="0 0 24 24"><path d={ICON[verdict.verdict]} pathLength={40} /></svg>
+          <svg viewBox="0 0 24 24"><path d={VERDICT_ICON[verdict.verdict]} pathLength={40} /></svg>
         </span>
         <div>
           <h2>{partial ? 'Teste incompleto' : verdict.verdict}</h2>
@@ -129,7 +129,7 @@ export default function Report({ events, status, selectedTurn, onSelectTurn, res
           })}
         </ul>
       )}
-      {onOpenAnalysis && <div className="actions"><button type="button" className="pill pill--sm pill--ghost" aria-expanded={analysisOpen} aria-controls="analise" onClick={onOpenAnalysis}>Ver análise detalhada</button></div>}
+      {onOpenAnalysis && <div className="actions"><button type="button" className="pill pill--sm pill--ghost" aria-expanded={analysisOpen} aria-controls={analysisId} onClick={onOpenAnalysis}>Ver análise detalhada</button></div>}
       {partial && <div className="actions">{restart}{replayLink && <Link href="/replay" className="textlink">Ver replay gravado</Link>}</div>}
     </div>
   );

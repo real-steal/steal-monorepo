@@ -311,9 +311,9 @@ function LengthChart({ turns, violations }: { turns: Turn[]; violations: Violati
   );
 }
 
-const Analysis = forwardRef<HTMLDetailsElement, { turns: Turn[]; violations: Violation[]; onToggle?: (open: boolean) => void }>(function Analysis({ turns, violations, onToggle }, ref) {
+const Analysis = forwardRef<HTMLDetailsElement, { turns: Turn[]; violations: Violation[]; onToggle?: (open: boolean) => void; id?: string }>(function Analysis({ turns, violations, onToggle, id = 'analise' }, ref) {
   return (
-    <details className="analysis" id="analise" ref={ref} onToggle={(e) => onToggle?.(e.currentTarget.open)}>
+    <details className="analysis" id={id} ref={ref} onToggle={(e) => onToggle?.(e.currentTarget.open)}>
       <summary>
         <span>
           <strong>Análise detalhada</strong>

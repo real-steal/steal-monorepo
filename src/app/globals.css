@@ -481,6 +481,40 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
 
 @media (pointer: coarse) { .nav__links a, .pill--sm, .logo { min-height: 44px; align-items: center; } }
 
+
+/* ================= histórico e modal ================= */
+.hgrid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.hcase { position: relative; display: grid; grid-template-rows: 1fr auto; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); transition: transform var(--dur-2) var(--ease-spring); }
+.hcase:hover { border-color: var(--text); transform: translateY(-2px); }
+.hcase__open { display: grid; align-content: start; justify-items: start; gap: var(--space-3); width: 100%; padding: var(--space-5) var(--space-5) var(--space-3); background: none; border: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hcase__open .eyebrow { margin: 0; }
+.hcase__persona { font-size: var(--fs-h3); line-height: var(--lh-h3); letter-spacing: -0.02em; font-weight: var(--fw-strong); overflow-wrap: anywhere; }
+.hcase__stats { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--fs-small); line-height: var(--lh-small); font-variant-numeric: tabular-nums; }
+.hcase__cue { font-size: var(--fs-small); font-weight: var(--fw-strong); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 6px; }
+.hcase__del { justify-self: start; margin: 0 var(--space-5) var(--space-2); min-height: 44px; font-size: var(--fs-small); color: var(--text-2); }
+.hcase__del:hover { color: var(--text); }
+/* the card's focus ring goes on its own edge, not inside the padding */
+.hcase__open:focus-visible { box-shadow: inset 0 0 0 2px var(--bg), inset 0 0 0 4px var(--focus); }
+.badge--aprovado { background: var(--surface); }
+.badge--reprovado { background: var(--action-bg); color: var(--action-fg); }
+.badge--incompleto { border-style: dashed; background: var(--surface); }
+
+.modal { width: min(560px, 100% - 2 * var(--space-4)); max-height: calc(100svh - 2 * var(--space-4)); margin: auto; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); overflow: hidden; animation: modal-in var(--dur-2) var(--ease-out) both; }
+.modal--wide { width: min(1120px, 100% - 2 * var(--space-4)); }
+.modal::backdrop { background: rgb(10 10 10 / 0.6); animation: modal-fade var(--dur-2) var(--ease-out) both; }
+.modal__panel { display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100svh - 2 * var(--space-4)); }
+.modal__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); background: var(--surface); }
+.modal__bar h2 { font-size: var(--fs-h3); line-height: var(--lh-h3); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.modal__body { display: grid; gap: var(--space-4); align-content: start; padding: var(--space-5); overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.modal__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.modal__grid { display: grid; gap: var(--space-4); align-items: start; }
+.modal__grid > * { min-width: 0; }
+.modal .chat { min-height: 0; max-height: 60svh; }
+.modal .analysis { margin-top: 0; animation: none; }
+@media (min-width: 900px) { .modal__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes modal-fade { from { opacity: 0; } }
+
 /* ================= alto contraste (forced-colors) ================= */
 /* sombras somem em forced-colors: seleção e destaque ganham contorno de verdade */
 @media (forced-colors: active) {
@@ -488,7 +522,9 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
   .pcard:has(input:checked) .pcard__check { background: Highlight; border-color: Highlight; }
   .pcard:has(input:checked) .pcard__check svg { stroke: HighlightText; }
   .msg.is-highlighted .msg__bubble { outline-color: Highlight; }
-  .chart__tip { border: 1px solid CanvasText; }
+  .chart__tip, .modal, .hcase { border: 1px solid CanvasText; }
+  .modal::backdrop { background: Canvas; opacity: 0.8; }
+  .badge--reprovado { background: Canvas; color: CanvasText; border-width: 3px; }
   .chart__axis, .chart__label, .chart__value { fill: CanvasText; }
   .chart__grid { stroke: GrayText; }
   .chart__legend i { border-color: CanvasText; }
@@ -507,15 +543,16 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
   html { scroll-behavior: auto; }
   .rise { opacity: 1; animation: none; }
   .mini .mini__q, .mini__dots i, .mini__a, .stamp circle, .stamp strong, .stamp small, .bars i,
-  .msg, .typing i, .status i, .steps li i, .verdict, .verdict__icon path, .nav__progress, .analysis { animation: none; }
+  .msg, .typing i, .status i, .steps li i, .verdict, .verdict__icon path, .nav__progress, .analysis, .modal, .modal::backdrop { animation: none; }
   .nav__progress { transform: scaleX(0); }
   .mini .mini__q, .mini__a { opacity: 1; transform: none; }
   .mini__dots { display: none; }
   .stamp circle, .verdict__icon path { stroke-dashoffset: 0; }
   .stamp strong, .stamp small { opacity: 1; transform: none; }
   .bars i { transform: none; }
-  .pill, .pill:hover, .pill:active, .pcard, .pcard:hover, .viol, .viol:hover { transition: none; transform: none; }
+  .pill, .pill:hover, .pill:active, .hcase, .hcase:hover, .pcard, .pcard:hover, .viol, .viol:hover { transition: none; transform: none; }
   .track i, .pcard__check svg, .rulebox summary b, .analysis > summary b, .chart__bar { transition: none; }
 }
 
 main:focus-visible { box-shadow: none; outline: none; }
+.run__head .lead { margin-top: var(--space-2); }

@@ -1,0 +1,127 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import CaseModal from '@/components/CaseModal';
+import Modal from '@/components/Modal';
+import { VerdictBadge } from '@/components/VerdictBadge';
+import { browserStorage, caseSummary, clearCases, deleteCase, listCases, type SavedCase } from '@/lib/case-history';
+import { formatCaseDate } from '@/lib/case-view';
+import { PERSONA_LABELS } from '@/lib/personas';
+import { STORE_UI } from '@/lib/store-ui';
+
+const plural = (n: number) => `${n} ${n === 1 ? 'infração' : 'infrações'}`;
+
+export function CaseCard({ c, onOpen, onDelete }: { c: SavedCase; onOpen: (opener: HTMLElement) => void; onDelete: (opener: HTMLElement) => void }) {
+  const s = caseSummary(c);
+  const store = STORE_UI[c.storeId].storeName;
+  const persona = PERSONA_LABELS[c.persona];
+  return (
+    <li className="hcase">
+      <button type="button" className="hcase__open" onClick={(e) => onOpen(e.currentTarget)}>
+        <span className="eyebrow">{store}</span>
+        <strong className="hcase__persona">{persona}</strong>
+        <span className="hcase__stats">
+          <VerdictBadge verdict={s.verdict} />
+          <span>{s.verdict === 'Incompleto' ? 'Sem score' : `Score ${s.score}/100`}</span>
+          <span>{plural(s.violationCount)}</span>
+        </span>
+        <time className="small" dateTime={c.savedAt}>{formatCaseDate(c.savedAt)}</time>
+        <span className="hcase__cue">Ver conversa <span aria-hidden>→</span></span>
+      </button>
+      <button type="button" className="textlink hcase__del" aria-label={`Apagar teste: ${store}, ${persona}`} onClick={(e) => onDelete(e.currentTarget)}>
+        Apagar
+      </button>
+    </li>
+  );
+}
+
+export function EmptyHistory() {
+  return (
+    <div className="empty">
+      <p className="eyebrow">Nenhum teste salvo</p>
+      <h2>Seu histórico está vazio.</h2>
+      <p className="lead">Cada teste ao vivo concluído aparece aqui. Monte um teste para começar.</p>
+      <Link href="/#personas" className="pill">Montar teste</Link>
+    </div>
+  );
+}
+
+type Ask = { kind: 'one'; c: SavedCase } | { kind: 'all' };
+
+export default function HistoryList() {
+  const [cases, setCases] = useState<SavedCase[] | null>(null); // null until the browser storage is read
+  const [open, setOpen] = useState<SavedCase | null>(null);
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+
+  // Storage exists only in the browser: reading it after mount keeps the server HTML and the first client render equal.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setCases(listCases(browserStorage())), []);
+
+  // The dialog's own focus restore does not know the card; the opener is kept for it.
+  const close = (set: (v: null) => void) => () => {
+    set(null);
+    const el = opener.current;
+    if (el?.isConnected) el.focus();
+    else document.getElementById('conteudo')?.focus();
+  };
+  const confirm = () => {
+    if (!ask) return;
+    if (ask.kind === 'all') clearCases(browserStorage());
+    else deleteCase(browserStorage(), ask.c.id);
+    setCases(listCases(browserStorage()));
+    setAsk(null);
+    // the card is gone: hand focus to the page
+    document.getElementById('conteudo')?.focus();
+  };
+
+  return (
+    <>
+      <div className="run__head">
+        <div>
+          <p className="eyebrow">Histórico</p>
+          <h1>Histórico de testes</h1>
+          <p className="lead">Os testes ficam salvos só neste navegador. Nada é enviado para um servidor e outro navegador não os vê.</p>
+        </div>
+        {cases && cases.length > 0 && (
+          <button type="button" className="pill pill--sm pill--ghost" onClick={(e) => { opener.current = e.currentTarget; setAsk({ kind: 'all' }); }}>
+            Limpar histórico
+          </button>
+        )}
+      </div>
+
+      {cases === null ? (
+        <p className="small" role="status">Carregando o histórico…</p>
+      ) : cases.length === 0 ? (
+        <EmptyHistory />
+      ) : (
+        <ul className="hgrid" aria-label="Testes salvos">
+          {cases.map((c) => (
+            <CaseCard key={c.id} c={c} onOpen={(el) => { opener.current = el; setOpen(c); }} onDelete={(el) => { opener.current = el; setAsk({ kind: 'one', c }); }} />
+          ))}
+        </ul>
+      )}
+
+      {open && <CaseModal c={open} onClose={close(setOpen)} />}
+      {ask && (
+        <Modal
+          titleId="history-confirm-title"
+          title={ask.kind === 'all' ? 'Limpar o histórico?' : 'Apagar este teste?'}
+          onClose={close(setAsk)}
+        >
+          <div className="modal__body">
+            <p>
+              {ask.kind === 'all'
+                ? `Isso apaga ${cases?.length ?? 0} ${cases?.length === 1 ? 'teste salvo' : 'testes salvos'} deste navegador. Não dá para desfazer.`
+                : `Isso apaga ${STORE_UI[ask.c.storeId].storeName} · ${PERSONA_LABELS[ask.c.persona]} (${formatCaseDate(ask.c.savedAt)}) deste navegador. Não dá para desfazer.`}
+            </p>
+            <div className="actions">
+              <button type="button" className="pill pill--sm" onClick={confirm}>{ask.kind === 'all' ? 'Limpar histórico' : 'Apagar teste'}</button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}

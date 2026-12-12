@@ -13,6 +13,7 @@ export default function SiteNav() {
           <Link href="/#regras">Regras das lojas</Link>
         </nav>
         <div className="nav__cta">
+          <Link href="/historico" className="textlink">Histórico</Link>
           <Link href="/replay" className="textlink">Replay</Link>
           <Link href="/#personas" className="pill pill--sm">
             Novo teste

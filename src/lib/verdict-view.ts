@@ -1,6 +1,9 @@
 import { MAX_EXCHANGES, WEBHOOK_FALLBACK_TEXT } from '@/lib/constants';
 import type { RunEvent, Severity, Violation } from '@/lib/types';
 
+/** Icon path per verdict, so the verdict is never conveyed by color alone. */
+export const VERDICT_ICON = { Aprovado: 'M5 12.5l4.5 4.5L19 7.5', Reprovado: 'M7 7l10 10M17 7L7 17', Incompleto: 'M6 12h12' } as const;
+
 export type RunPhase = 'waiting' | 'running' | 'done' | 'incomplete';
 
 export { WEBHOOK_FALLBACK_TEXT };

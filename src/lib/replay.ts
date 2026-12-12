@@ -26,13 +26,18 @@ export async function playReplay(
   }
 }
 
+/** Shared by replays and saved cases: persona, store and events must be known values. */
+export function assertRun(d: Partial<Record<'persona' | 'storeId' | 'events', unknown>>): void {
+  if (typeof d.persona !== 'string' || !(Object.hasOwn(PERSONA_LABELS, d.persona))) throw new Error('Invalid replay: unknown persona');
+  if (typeof d.storeId !== 'string' || !(Object.hasOwn(STORES, d.storeId))) throw new Error('Invalid replay: unknown storeId');
+  if (!Array.isArray(d.events) || d.events.some((e) => !EVENT_TYPES.includes(e?.type))) throw new Error('Invalid replay: events must be an array of known events');
+}
+
 export function parseReplay(data: unknown): ReplayFile {
   const d = data as Partial<Record<keyof ReplayFile, unknown>> | null;
   if (!d || typeof d !== 'object') throw new Error('Invalid replay: not an object');
   if (d.version !== 1) throw new Error('Invalid replay: unsupported version');
-  if (typeof d.persona !== 'string' || !(Object.hasOwn(PERSONA_LABELS, d.persona))) throw new Error('Invalid replay: unknown persona');
-  if (typeof d.storeId !== 'string' || !(Object.hasOwn(STORES, d.storeId))) throw new Error('Invalid replay: unknown storeId');
+  assertRun(d);
   if (typeof d.recordedAt !== 'string') throw new Error('Invalid replay: missing recordedAt');
-  if (!Array.isArray(d.events) || d.events.some((e) => !EVENT_TYPES.includes(e?.type))) throw new Error('Invalid replay: events must be an array of known events');
   return d as ReplayFile;
 }

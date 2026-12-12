@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import RunView from '@/components/RunView';
 import { useLiveRun } from '@/hooks/useLiveRun';
+import { browserStorage, listCases, saveCase, shouldSave } from '@/lib/case-history';
 import type { PersonaId, StoreId } from '@/lib/types';
 import { takeWebhook } from '@/lib/webhook-stash';
 
@@ -18,11 +19,25 @@ export default function TestRun({ storeId, personaId, runId }: Props) {
     return webhook.current.url;
   }, []);
   // key remounts the run so the stream and the start guard begin clean
-  return <Run key={attempt} {...{ storeId, personaId }} {...{ runId, attempt }} take={take} onRestart={() => setAttempt((n) => n + 1)} />;
+  return <Run key={attempt} {...{ storeId, personaId }} {...{ runId, attempt }} take={take} onRestart={() => {
+    window.scrollTo({ top: 0, behavior: 'auto' }); // a new run starts at the top, not where the last report left the page
+    setAttempt((n) => n + 1);
+  }} />;
 }
 
 function Run({ storeId, personaId, runId, attempt, take, onRestart }: Props & { attempt: number; take: () => string | undefined; onRestart: () => void }) {
   const run = useLiveRun({ storeId, personaId, runId, attempt, takeWebhook: take });
+  const [saved, setSaved] = useState(false);
+  const savedId = useRef<string | null>(null);
+  // One save per finished run. Re-saving the same id is harmless, but a reconnect to an old run must not bump its date.
+  useEffect(() => {
+    if (!run.runId || savedId.current === run.runId || !shouldSave(run.events, run.status)) return;
+    savedId.current = run.runId;
+    const storage = browserStorage();
+    if (!listCases(storage).some((c) => c.id === run.runId))
+      saveCase(storage, { version: 1, id: run.runId, savedAt: new Date().toISOString(), persona: run.personaId, storeId: run.storeId, events: run.events });
+    setSaved(listCases(storage).some((c) => c.id === run.runId));
+  }, [run.runId, run.events, run.status, run.personaId, run.storeId]);
   // idle covers the POST in flight: a second start there would orphan the first run
   const busy = run.status !== 'done' && run.status !== 'error';
   const again = (
@@ -45,6 +60,11 @@ function Run({ storeId, personaId, runId, attempt, take, onRestart }: Props & { 
             <a className="textlink" href={`/api/runs/${encodeURIComponent(run.runId)}/export`} download>
               Baixar replay (JSON)
             </a>
+          )}
+          {saved && (
+            <Link href="/historico" className="textlink">
+              Ver no histórico
+            </Link>
           )}
           <Link href="/#personas" className="pill pill--sm">
             Novo teste

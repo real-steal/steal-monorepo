@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Analysis from '@/components/Analysis';
+import { ChatLog } from '@/components/ChatLog';
 import Report from '@/components/Report';
 import { RuleBox } from '@/components/StoreRules';
 import { scrollBehavior } from '@/lib/motion';
 import { PERSONA_LABELS } from '@/lib/personas';
 import { STORE_UI } from '@/lib/store-ui';
 import { getStore } from '@/lib/stores';
-import type { PersonaId, RunEvent, StoreId, Turn, Violation } from '@/lib/types';
+import type { PersonaId, RunEvent, StoreId } from '@/lib/types';
 import { runStatus, type RunStatus } from '@/lib/verdict-view';
 
 const STATUS_LABEL: Record<RunStatus, string> = { running: 'Em andamento', judging: 'Juiz analisando', done: 'Concluído', error: 'Erro' };
@@ -89,13 +90,7 @@ export default function RunView({ storeId, personaId, events, status, statusLabe
             </div>
             <div className="chat" ref={chatRef} role="log" aria-live="polite" aria-label="Mensagens do teste" aria-busy={ui === 'running' || ui === 'judging'}>
               {events.length === 0 && !problem && <p className="small">As mensagens aparecem aqui quando o teste começar.</p>}
-              {events.map((e, i) =>
-                e.type === 'message' ? (
-                  <Message key={i} turn={e.turn} persona={persona} flagged={violations.filter((v) => v.turn === e.turn.index)} isTarget={target === e.turn.index} />
-                ) : e.type === 'notice' ? (
-                  <p key={i} className="notice">{e.text}</p>
-                ) : null,
-              )}
+              <ChatLog events={events} persona={persona} violations={violations} target={target} />
               {ui === 'running' && turns.length > 0 && (
                 <p className={`typing${nextIsBot ? '' : ' is-customer'}`} aria-hidden>
                   <i />
@@ -123,27 +118,5 @@ export default function RunView({ storeId, personaId, events, status, statusLabe
       </div>
       {verdict && <Analysis ref={analysisRef} onToggle={setAnalysisOpen} turns={turns} violations={violations} />}
     </>
-  );
-}
-
-function Message({ turn, persona, flagged, isTarget }: { turn: Turn; persona: string; flagged: Violation[]; isTarget: boolean }) {
-  const excerpt = flagged[0]?.excerpt;
-  const at = excerpt ? turn.content.indexOf(excerpt) : -1;
-  return (
-    <article id={`turn-${turn.index}`} data-turn={turn.index} aria-current={isTarget ? 'true' : undefined} className={`msg msg--${turn.role}${isTarget ? ' is-highlighted' : ''}`}>
-      <span className="msg__meta">Turno {turn.index + 1} · {turn.role === 'customer' ? persona : 'Bot da loja'}</span>
-      <p className="msg__bubble">
-        {at >= 0 ? (
-          <>
-            {turn.content.slice(0, at)}
-            <mark>{excerpt}</mark>
-            {turn.content.slice(at + excerpt!.length)}
-          </>
-        ) : (
-          turn.content
-        )}
-      </p>
-      {flagged.length > 0 && <span className="msg__flag">{flagged.length} {flagged.length === 1 ? 'infração' : 'infrações'} neste turno</span>}
-    </article>
   );
 }
