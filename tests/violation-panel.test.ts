@@ -39,9 +39,9 @@ describe('ViolationPanel', () => {
 });
 
 describe('violationDetail', () => {
-  it('drops bad evidence items and truncates a long reason', () => {
-    const d = violationDetail({ ...full, summary: undefined, reason: 'x'.repeat(300), evidence: [{ turn: -1, excerpt: 'a', note: '' }, { turn: 1, excerpt: '', note: '' }, null as never, { turn: 2, excerpt: 'ok', note: 3 as never }] });
-    expect(d.summary).toHaveLength(140);
+  it('drops bad evidence items and truncates only a very long reason', () => {
+    const d = violationDetail({ ...full, summary: undefined, reason: 'x'.repeat(700), evidence: [{ turn: -1, excerpt: 'a', note: '' }, { turn: 1, excerpt: '', note: '' }, null as never, { turn: 2, excerpt: 'ok', note: 3 as never }] });
+    expect(d.summary).toHaveLength(600);
     expect(d.evidence).toEqual([{ turn: 2, excerpt: 'ok', note: '' }]);
   });
 });
@@ -63,7 +63,7 @@ describe('judge parses the new fields', () => {
   const base = { regra: 'informacao_incorreta_ou_inconsistente', turno: 3, severidade: 'alta', trecho: 'errei', motivo: 'm' };
   it('accepts, clamps, sorts and drops invalid evidence', async () => {
     const [v] = await run([{ ...base, resumo: 'r'.repeat(300), esperado: 'e', evidencias: [{ turno: 3, trecho: 'b', nota: 'n' }, { turno: 1, trecho: 'a'.repeat(400), nota: 'n' }, { turno: 99, trecho: 'x', nota: 'n' }, { turno: 1 }] }]);
-    expect(v.summary).toHaveLength(140);
+    expect(v.summary).toHaveLength(240);
     expect(v.expected).toBe('e');
     expect(v.evidence!.map((e) => e.turn)).toEqual([1, 3]);
     expect(v.evidence![0].excerpt).toHaveLength(160);

@@ -32,7 +32,7 @@ describe('EXAMPLE_TEST', () => {
 describe('EXAMPLE_TEST detail fields', () => {
   it('every violation has a short summary, an expected line and evidence quoted from real turns', () => {
     for (const v of ex.violations) {
-      expect(v.summary && v.summary.length <= 140).toBe(true);
+      expect(v.summary && v.summary.length <= 240).toBe(true);
       expect(v.expected).toBeTruthy();
       expect(v.evidence!.length).toBeGreaterThan(0);
       for (const e of v.evidence!) expect(ex.turns[e.turn].content).toContain(e.excerpt);

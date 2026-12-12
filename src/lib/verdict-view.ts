@@ -45,6 +45,6 @@ const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimE
 export function violationDetail(v: Violation): ViolationDetail {
   const evidence = (Array.isArray(v.evidence) ? v.evidence : []).filter((e) => e && Number.isInteger(e.turn) && e.turn >= 0 && typeof e.excerpt === 'string' && e.excerpt.trim()).map((e) => ({ turn: e.turn, excerpt: e.excerpt, note: typeof e.note === 'string' ? e.note : '' }));
   if (!evidence.length && hasTurn(v) && typeof v.excerpt === 'string' && v.excerpt.trim()) evidence.push({ turn: v.turn, excerpt: v.excerpt, note: '' });
-  const summary = typeof v.summary === 'string' && v.summary.trim() ? v.summary.trim() : cut(String(v.reason ?? ''), 140);
+  const summary = typeof v.summary === 'string' && v.summary.trim() ? v.summary.trim() : cut(String(v.reason ?? ''), 600);
   return { summary, expected: typeof v.expected === 'string' && v.expected.trim() ? v.expected.trim() : undefined, evidence };
 }
