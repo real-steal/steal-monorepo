@@ -10,11 +10,11 @@ describe('isUnsafeIp', () => {
   it.each([
     '127.0.0.1', '127.255.255.255', '10.0.0.5', '172.16.0.1', '172.31.255.255', '192.168.1.1',
     '169.254.169.254', '0.0.0.0', '100.64.0.1', '100.127.255.255', '224.0.0.1', '255.255.255.255',
-    '::1', '::', 'fc00::1', 'fd12::1', 'fe80::1', 'febf::1', '::ffff:127.0.0.1', '::ffff:10.0.0.5', '::ffff:7f00:1',
+    '::1', '::', '0:0:0:0:0:0:0:1', '0:0:0:0:0:ffff:7f00:1', '0:0:0:0:0:ffff:127.0.0.1', 'ff02::1', 'fc00::1', 'fd12::1', 'fe80::1', 'febf::1', '::ffff:127.0.0.1', '::ffff:10.0.0.5', '::ffff:7f00:1',
   ])('blocks %s', (ip) => expect(isUnsafeIp(ip)).toBe(true));
   it.each([
     '8.8.8.8', '93.184.216.34', '172.15.255.255', '172.32.0.1', '100.63.255.255', '100.128.0.1',
-    '2606:4700:4700::1111', '::ffff:8.8.8.8',
+    '2606:4700:4700::1111', '::ffff:8.8.8.8', '192.167.1.1', '192.169.1.1', '169.253.1.1', '11.0.0.1', '223.255.255.255',
   ])('allows %s', (ip) => expect(isUnsafeIp(ip)).toBe(false));
 });
 
@@ -43,7 +43,35 @@ describe('assertSafeUrl', () => {
   });
 });
 
+describe('normalized hosts', () => {
+  it.each([
+    'https://2130706433/', 'https://0x7f.1/', 'https://0177.0.0.1/', 'https://[::ffff:127.0.0.1]/',
+    'https://[::ffff:7f00:1]/', 'https://[0:0:0:0:0:0:0:1]/', 'https://localhost./', 'https://foo.localhost/',
+  ])('blocks %s without fetch', async (u) => {
+    await expect(assertSafeUrl(u, pub)).rejects.toBeInstanceOf(UnsafeUrlError);
+    const f = vi.fn();
+    await expect(callWebhook(u, msgs, deps(f))).rejects.toBeInstanceOf(UnsafeUrlError);
+    expect(f).not.toHaveBeenCalled();
+  });
+});
+
 describe('callWebhook', () => {
+  it('sends the normalized href to fetch', async () => {
+    const f = vi.fn(async () => json({ reply: 'ok' }));
+    await callWebhook('https://HOOK.Example/h', msgs, deps(f));
+    expect((f.mock.calls[0] as unknown as [string])[0]).toBe('https://hook.example/h');
+  });
+  it('trims by UTF-8 bytes, not string length', async () => {
+    const many = Array.from({ length: 10 }, (_, i) => ({ role: 'user' as const, content: `${i}` + '😀é'.repeat(250) }));
+    expect(JSON.stringify({ messages: many }).length).toBeLessThan(8192);
+    expect(Buffer.byteLength(JSON.stringify({ messages: many }))).toBeGreaterThan(8192);
+    const f = vi.fn(async () => json({ reply: 'ok' }));
+    await callWebhook('https://hook.example/h', many, deps(f));
+    const body = (f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string;
+    expect(Buffer.byteLength(body)).toBeLessThanOrEqual(8192);
+    expect(JSON.parse(body).messages.length).toBeGreaterThan(1);
+    expect(JSON.parse(body).messages.length).toBeLessThan(10);
+  });
   it('posts messages and returns reply', async () => {
     const f = vi.fn(async () => json({ reply: 'ola' }));
     await expect(callWebhook('https://hook.example/h', msgs, deps(f))).resolves.toBe('ola');

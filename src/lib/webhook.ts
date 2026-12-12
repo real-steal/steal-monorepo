@@ -35,9 +35,14 @@ function unsafeV4(ip: string): boolean {
 }
 
 export function isUnsafeIp(ip: string): boolean {
-  const s = ip.toLowerCase();
+  let s = ip.toLowerCase();
   if (isIP(s) === 4) return unsafeV4(s);
   if (isIP(s) !== 6) return true; // not an IP at all: fail closed
+  try {
+    s = new URL(`http://[${s}]`).hostname.replace(/^\[|\]$/g, ''); // canonical compressed form
+  } catch {
+    return true;
+  }
   const dotted = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(s);
   if (dotted) return unsafeV4(dotted[1]);
   const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(s);
@@ -60,7 +65,8 @@ export async function assertSafeUrl(url: string, resolve: Resolve): Promise<URL>
   if (u.protocol !== 'https:') throw new UnsafeUrlError('webhook URL must use https');
   if (u.username || u.password) throw new UnsafeUrlError('webhook URL must not contain credentials');
   const host = u.hostname.replace(/^\[|\]$/g, '');
-  if (host.toLowerCase() === 'localhost' || host.toLowerCase().endsWith('.localhost')) {
+  const name = host.toLowerCase().replace(/\.$/, '');
+  if (name === 'localhost' || name.endsWith('.localhost')) {
     throw new UnsafeUrlError('webhook host is not allowed');
   }
   let addrs: string[];
@@ -86,9 +92,20 @@ function capMessages(messages: LlmMessage[]): string {
   return body;
 }
 
+const discard = (res: Response) => {
+  try {
+    void res.body?.cancel().catch(() => {});
+  } catch {
+    /* ignore */
+  }
+};
+
 async function readCapped(res: Response): Promise<string> {
   const declared = Number(res.headers.get('content-length'));
-  if (declared > MAX_BYTES) throw new WebhookError('webhook response too large');
+  if (declared > MAX_BYTES) {
+    discard(res);
+    throw new WebhookError('webhook response too large');
+  }
   if (!res.body) return '';
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -112,10 +129,10 @@ export async function callWebhook(
   messages: LlmMessage[],
   deps: { fetchImpl: typeof fetch; resolve: Resolve; timeoutMs?: number },
 ): Promise<string> {
-  await assertSafeUrl(url, deps.resolve);
+  const target = await assertSafeUrl(url, deps.resolve);
   let text: string;
   try {
-    const res = await deps.fetchImpl(url, {
+    const res = await deps.fetchImpl(target.href, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: capMessages(messages),
@@ -123,6 +140,7 @@ export async function callWebhook(
       signal: AbortSignal.timeout(deps.timeoutMs ?? 8000),
     });
     if (res.type === 'opaqueredirect' || res.status < 200 || res.status >= 300) {
+      discard(res);
       throw new WebhookError(`webhook returned status ${res.status}`);
     }
     text = await readCapped(res);
