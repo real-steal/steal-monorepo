@@ -147,10 +147,10 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
 .nav__in { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: 100%; }
 .logo { display: inline-flex; align-items: baseline; gap: 2px; font-size: 24px; line-height: 24px; font-weight: 700; letter-spacing: -0.05em; text-decoration: none; }
 .logo i { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); border: 1.5px solid var(--text); }
-.nav__links { display: none; gap: var(--space-1); }
-.nav__links a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-pill); font-size: var(--fs-small); color: var(--text-2); text-decoration: none; }
+.nav__links { display: none; gap: var(--space-2); }
+.nav__links a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-pill); font-size: var(--fs-small); color: var(--text-2); text-decoration: none; }
 .nav__links a:hover { color: var(--text); border-color: var(--border); }
-@media (min-width: 900px) { .nav__links { display: flex; } }
+@media (min-width: 900px) { .nav__links { display: flex; gap: var(--space-4); } }
 .actions.nav__cta { flex-wrap: nowrap; } /* the bar has a fixed height: it never wraps */
 .nav__progress { position: absolute; left: 0; bottom: -1px; width: 100%; height: 2px; background: var(--text); transform: scaleX(0); transform-origin: left; }
 @supports (animation-timeline: scroll()) {
@@ -167,7 +167,7 @@ h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-s
 .hero__head { display: grid; gap: var(--space-5); justify-items: start; }
 .hero__head h1 { max-width: 12em; }
 .hero__head .lead { max-width: 34em; }
-.hero__cta { gap: var(--space-3) var(--space-5); margin-top: var(--space-2); }
+.hero__cta { margin-top: var(--space-2); } /* gap comes from .actions */
 .rise { opacity: 0; animation: slide-up 700ms var(--ease-out) forwards; }
 .hero__head > :nth-child(2) { animation-delay: 120ms; }
 .hero__head > :nth-child(3) { animation-delay: 240ms; }
@@ -655,8 +655,5 @@ main:focus-visible { box-shadow: none; outline: none; }
   .ex__frame, .cw, .ex__stats > div, .ex__panel, .ex__main { border: 1px solid CanvasText; }
   .cw { box-shadow: none; }
   .ex__side nav span[aria-current="page"] { outline: 2px solid Highlight; }
-  .hero__sphere { forced-color-adjust: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pcard--tilt, .pcard--tilt:hover, .ex__tilt, .cw { transform: none; transition: none; }
+  .hero__sphere { display: none; }
 }

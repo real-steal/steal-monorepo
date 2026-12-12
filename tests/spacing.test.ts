@@ -28,6 +28,17 @@ describe('.actions spacing (CSS)', () => {
   it('keeps the small button at 40px or more', () => expect(css).toMatch(/\.pill--sm \{ min-height: 40px/));
 });
 
+describe('nav links spacing', () => {
+  const rule = (re: RegExp) => re.exec(css)?.[1] ?? '';
+  it('are at least 40px tall with a 16px gap from 900px', () => {
+    expect(Number(/min-height:\s*(\d+)px/.exec(rule(/\.nav__links a \{([^}]*)\}/))?.[1])).toBeGreaterThanOrEqual(40);
+    expect(gapOf(rule(/min-width: 900px\) \{ \.nav__links \{([^}]*)\}/))).toBeGreaterThanOrEqual(16);
+  });
+  it('no later rule overrides the .actions gap for the hero CTA', () => {
+    expect(rule(/\n\.hero__cta \{([^}]*)\}/)).not.toMatch(/gap/);
+  });
+});
+
 describe('every button group uses .actions', () => {
   const noop = () => {};
   it('nav, hero and run toolbar', () => {

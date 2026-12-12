@@ -27,7 +27,7 @@ export default function Home() {
               </h1>
               <p className="lead rise">
                 Uma IA faz o papel de um cliente difícil (indeciso, agressivo ou mal-intencionado) e conversa com o bot
-                da loja por até {MAX_EXCHANGES} trocas. No fim, o laudo audita o bot contra as regras da loja e aponta o
+                da loja por até {MAX_EXCHANGES} trocas. No fim, um juiz confere o bot contra as regras da loja e o laudo mostra o
                 turno exato de cada falha.
               </p>
               <div className="hero__cta actions rise">
