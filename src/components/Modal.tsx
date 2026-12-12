@@ -1,5 +1,6 @@
 'use client';
 
+import { shouldCloseOnBackdrop } from '@/lib/modal-backdrop';
 import { useEffect, useRef, type ReactNode } from 'react';
 
 type Props = { titleId: string; title: ReactNode; onClose: () => void; wide?: boolean; children: ReactNode };
@@ -10,6 +11,7 @@ type Props = { titleId: string; title: ReactNode; onClose: () => void; wide?: bo
  */
 export default function Modal({ titleId, title, onClose, wide, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const down = useRef<EventTarget | null>(null);
 
   useEffect(() => {
     const d = ref.current;
@@ -27,8 +29,9 @@ export default function Modal({ titleId, title, onClose, wide, children }: Props
       className={`modal${wide ? ' modal--wide' : ''}`}
       aria-labelledby={titleId}
       onClose={onClose}
-      // The dialog has no padding, so only the backdrop can be the click target.
-      onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+      // The dialog has no padding, so only the backdrop can be the target; a drag-selection that ends there must not close it.
+      onMouseDown={(e) => { down.current = e.target; }}
+      onClick={(e) => shouldCloseOnBackdrop(down.current, e.target, e.currentTarget) && e.currentTarget.close()}
     >
       <div className="modal__panel">
         <div className="modal__bar">

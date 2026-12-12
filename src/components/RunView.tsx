@@ -6,6 +6,7 @@ import Analysis from '@/components/Analysis';
 import { ChatLog } from '@/components/ChatLog';
 import Report from '@/components/Report';
 import { RuleBox } from '@/components/StoreRules';
+import { freshRunState } from '@/lib/run-state';
 import { scrollBehavior } from '@/lib/motion';
 import { PERSONA_LABELS } from '@/lib/personas';
 import { STORE_UI } from '@/lib/store-ui';
@@ -31,10 +32,10 @@ type Props = {
 
 /** Chat + report for one run, fed by either the live stream or the replay. */
 export default function RunView({ storeId, personaId, events, status, statusLabel, recorded, problem, actions, restart }: Props) {
-  const [target, setTarget] = useState<number | null>(null);
+  const [target, setTarget] = useState(() => freshRunState().target);
   const chatRef = useRef<HTMLDivElement>(null);
   const analysisRef = useRef<HTMLDetailsElement>(null);
-  const [analysisOpen, setAnalysisOpen] = useState(false);
+  const [analysisOpen, setAnalysisOpen] = useState(() => freshRunState().analysisOpen);
   const store = getStore(storeId)!;
   const persona = PERSONA_LABELS[personaId];
   const ui = runStatus(events, status);

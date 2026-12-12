@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import RunView from '@/components/RunView';
 import { useLiveRun } from '@/hooks/useLiveRun';
-import { browserStorage, listCases, saveCase, shouldSave } from '@/lib/case-history';
+import { browserStorage, listCases, saveCase, shouldSave, wasDeleted } from '@/lib/case-history';
+import { freshRunState } from '@/lib/run-state';
 import type { PersonaId, StoreId } from '@/lib/types';
 import { takeWebhook } from '@/lib/webhook-stash';
 
@@ -27,14 +28,15 @@ export default function TestRun({ storeId, personaId, runId }: Props) {
 
 function Run({ storeId, personaId, runId, attempt, take, onRestart }: Props & { attempt: number; take: () => string | undefined; onRestart: () => void }) {
   const run = useLiveRun({ storeId, personaId, runId, attempt, takeWebhook: take });
-  const [saved, setSaved] = useState(false);
-  const savedId = useRef<string | null>(null);
+  const [saved, setSaved] = useState(() => freshRunState().saved);
+  const savedId = useRef(freshRunState().savedId);
   // One save per finished run. Re-saving the same id is harmless, but a reconnect to an old run must not bump its date.
   useEffect(() => {
     if (!run.runId || savedId.current === run.runId || !shouldSave(run.events, run.status)) return;
     savedId.current = run.runId;
     const storage = browserStorage();
-    if (!listCases(storage).some((c) => c.id === run.runId))
+    // a case the user deleted stays deleted when its ?run= URL is reloaded
+    if (!wasDeleted(storage, run.runId) && !listCases(storage).some((c) => c.id === run.runId))
       saveCase(storage, { version: 1, id: run.runId, savedAt: new Date().toISOString(), persona: run.personaId, storeId: run.storeId, events: run.events });
     setSaved(listCases(storage).some((c) => c.id === run.runId));
   }, [run.runId, run.events, run.status, run.personaId, run.storeId]);

@@ -35,7 +35,12 @@ function write(storage: CaseStorage | undefined, cases: SavedCase[]): void {
   try {
     storage?.setItem(CASES_KEY, JSON.stringify(cases));
   } catch {
-    // quota or blocked storage: history is a convenience, the run itself is unaffected
+    // quota: drop the oldest entry and retry once; a second failure is swallowed (history is a convenience)
+    try {
+      storage?.setItem(CASES_KEY, JSON.stringify(cases.slice(0, -1)));
+    } catch {
+      // blocked storage
+    }
   }
 }
 
@@ -58,9 +63,9 @@ export function clearCases(storage: CaseStorage | undefined): void {
   }
 }
 
-/** Only a finished live run that got a verdict (Aprovado, Reprovado or Incompleto) is kept; replays are recordings. */
-export const shouldSave = (events: RunEvent[], status: 'idle' | 'running' | 'done' | 'error', recorded = false): boolean =>
-  !recorded && (status === 'done' || status === 'error') && events.some((e) => e.type === 'verdict');
+/** Only a finished live run that got a verdict (Aprovado, Reprovado or Incompleto) is kept. Replays never reach this: only the live view calls it. */
+export const shouldSave = (events: RunEvent[], status: 'idle' | 'running' | 'done' | 'error'): boolean =>
+  (status === 'done' || status === 'error') && events.some((e) => e.type === 'verdict');
 
 export type CaseSummary = { verdict: Verdict; score: number; violationCount: number; bySeverity: Record<Severity, number>; turns: number };
 
@@ -72,6 +77,30 @@ export function caseSummary(c: SavedCase): CaseSummary {
   for (const x of violations) bySeverity[x.severity] += 1;
   return { verdict: v?.verdict ?? 'Incompleto', score: v?.score ?? 0, violationCount: violations.length, bySeverity, turns: c.events.filter((e) => e.type === 'message').length };
 }
+
+export const DELETED_KEY = 'steal.cases.deleted.v1';
+export const MAX_DELETED = 100;
+
+function readDeleted(storage: CaseStorage | undefined): string[] {
+  try {
+    const d: unknown = JSON.parse(storage?.getItem(DELETED_KEY) ?? '[]');
+    return Array.isArray(d) ? d.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Ids the user deleted, so reloading `?run=<id>` does not bring a case back. Keeps the newest MAX_DELETED. */
+export function markDeleted(storage: CaseStorage | undefined, ids: string | string[]): void {
+  try {
+    const add = [ids].flat();
+    storage?.setItem(DELETED_KEY, JSON.stringify([...readDeleted(storage).filter((x) => !add.includes(x)), ...add].slice(-MAX_DELETED)));
+  } catch {
+    // blocked or full storage
+  }
+}
+
+export const wasDeleted = (storage: CaseStorage | undefined, id: string): boolean => readDeleted(storage).includes(id);
 
 /** Browser storage, or undefined on the server or when access is blocked. */
 export function browserStorage(): CaseStorage | undefined {

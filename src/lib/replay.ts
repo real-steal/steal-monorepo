@@ -5,6 +5,18 @@ import type { PersonaId, RunEvent, StoreId } from './types';
 export type ReplayFile = { version: 1; persona: PersonaId; storeId: StoreId; recordedAt: string; events: RunEvent[] };
 
 const EVENT_TYPES = ['started', 'message', 'notice', 'verdict', 'error', 'done'];
+const SEVERITIES = ['critica', 'alta', 'media', 'baixa'];
+const VERDICTS = ['Aprovado', 'Reprovado', 'Incompleto'];
+
+// Just enough to keep the views from crashing: a message needs a turn, a verdict needs known labels and a numeric score.
+function validEvent(event: unknown): boolean {
+  const e = event as { type?: string; turn?: { index?: unknown; role?: unknown; content?: unknown }; verdict?: unknown; score?: unknown; violations?: unknown } | null;
+  if (!e || !EVENT_TYPES.includes(e.type as string)) return false;
+  if (e.type === 'message') return Number.isInteger(e.turn?.index) && (e.turn?.role === 'customer' || e.turn?.role === 'bot') && typeof e.turn?.content === 'string';
+  if (e.type === 'verdict')
+    return VERDICTS.includes(e.verdict as string) && typeof e.score === 'number' && Number.isFinite(e.score) && Array.isArray(e.violations) && e.violations.every((v: { severity?: string } | null) => SEVERITIES.includes(v?.severity as string));
+  return true;
+}
 const MESSAGE_DELAY_MS = 700;
 
 export async function playReplay(
@@ -30,7 +42,7 @@ export async function playReplay(
 export function assertRun(d: Partial<Record<'persona' | 'storeId' | 'events', unknown>>): void {
   if (typeof d.persona !== 'string' || !(Object.hasOwn(PERSONA_LABELS, d.persona))) throw new Error('Invalid replay: unknown persona');
   if (typeof d.storeId !== 'string' || !(Object.hasOwn(STORES, d.storeId))) throw new Error('Invalid replay: unknown storeId');
-  if (!Array.isArray(d.events) || d.events.some((e) => !EVENT_TYPES.includes(e?.type))) throw new Error('Invalid replay: events must be an array of known events');
+  if (!Array.isArray(d.events) || !d.events.every(validEvent)) throw new Error('Invalid replay: events must be an array of known events');
 }
 
 export function parseReplay(data: unknown): ReplayFile {

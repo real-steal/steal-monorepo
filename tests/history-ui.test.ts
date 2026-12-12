@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import CaseModal from '@/components/CaseModal';
 import { CaseCard, EmptyHistory } from '@/components/HistoryList';
-import RunView from '@/components/RunView';
 import SiteNav from '@/components/SiteNav';
 import type { SavedCase } from '@/lib/case-history';
 import type { RunEvent, Violation } from '@/lib/types';
@@ -74,14 +73,4 @@ describe('CaseModal', () => {
 
 describe('SiteNav', () => {
   it('links to the history', () => expect(renderToStaticMarkup(createElement(SiteNav))).toMatch(/<a[^>]*href="\/historico"[^>]*>Histórico/));
-});
-
-describe('a fresh run (CA25): nothing of a previous run shows', () => {
-  // "Rodar de novo" remounts <Run key={attempt}>, so RunView starts from its initial state: no events, no selected turn.
-  const html = renderToStaticMarkup(createElement(RunView, { storeId: 'moda', personaId: 'cacador', events: [], status: 'idle', actions: null }));
-  it('has an empty chat, a progress card and no report, analysis or highlight', () => {
-    expect(html).toContain('As mensagens aparecem aqui');
-    expect(html).toContain('Progresso');
-    for (const t of ['Laudo</p>', 'id="analise"', 'is-highlighted', 'aria-current', 'class="msg ', 'aria-pressed']) expect(html).not.toContain(t);
-  });
 });

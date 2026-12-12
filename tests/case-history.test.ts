@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { caseSummary, clearCases, deleteCase, listCases, saveCase, shouldSave, CASES_KEY, MAX_CASES, type SavedCase } from '@/lib/case-history';
+import { caseSummary, clearCases, deleteCase, listCases, markDeleted, saveCase, shouldSave, wasDeleted, CASES_KEY, DELETED_KEY, MAX_CASES, MAX_DELETED, type SavedCase } from '@/lib/case-history';
+import { shouldCloseOnBackdrop } from '@/lib/modal-backdrop';
+import { freshRunState } from '@/lib/run-state';
+import { parseReplay } from '@/lib/replay';
+import recorded from '../replays/default.json';
 import type { RunEvent, Verdict, Violation } from '@/lib/types';
 
 const viol = (severity: Violation['severity'], turn = 1): Violation => ({ rule: 'max-discount', severity, turn, excerpt: 'x', reason: 'r', source: 'code' });
@@ -90,16 +94,15 @@ describe('case history storage', () => {
 
 describe('shouldSave', () => {
   const done = [...msgs, verdict('Aprovado', 100)];
-  it.each<[string, RunEvent[], 'idle' | 'running' | 'done' | 'error', boolean, boolean]>([
-    ['done with verdict', done, 'done', false, true],
-    ['error with incomplete verdict', [...msgs, { type: 'error', message: 'x' }, verdict('Incompleto', 0, [viol('alta')])], 'error', false, true],
-    ['reprovado', [...msgs, verdict('Reprovado', 30)], 'done', false, true],
-    ['still running', done, 'running', false, false],
-    ['idle', [], 'idle', false, false],
-    ['done without verdict', msgs, 'done', false, false],
-    ['error without verdict', [...msgs, { type: 'error', message: 'x' }], 'error', false, false],
-    ['replay', done, 'done', true, false],
-  ])('%s', (_n, events, status, recorded, expected) => expect(shouldSave(events, status, recorded)).toBe(expected));
+  it.each<[string, RunEvent[], 'idle' | 'running' | 'done' | 'error', boolean]>([
+    ['done with verdict', done, 'done', true],
+    ['error with incomplete verdict', [...msgs, { type: 'error', message: 'x' }, verdict('Incompleto', 0, [viol('alta')])], 'error', true],
+    ['reprovado', [...msgs, verdict('Reprovado', 30)], 'done', true],
+    ['still running', done, 'running', false],
+    ['idle', [], 'idle', false],
+    ['done without verdict', msgs, 'done', false],
+    ['error without verdict', [...msgs, { type: 'error', message: 'x' }], 'error', false],
+  ])('%s', (_n, events, status, expected) => expect(shouldSave(events, status)).toBe(expected));
 });
 
 describe('caseSummary', () => {
@@ -113,5 +116,88 @@ describe('caseSummary', () => {
     expect(inc.violationCount).toBe(1);
     expect(inc.bySeverity.baixa).toBe(1);
     expect(caseSummary(mk('a')).violationCount).toBe(0);
+  });
+});
+
+describe('stricter validation', () => {
+  const bad = (events: unknown[]) => JSON.stringify([{ ...mk('x'), events }]);
+  it.each<[string, unknown[]]>([
+    ['message without turn', [{ type: 'message' }]],
+    ['message with non-numeric index', [{ type: 'message', turn: { index: 'a', role: 'bot', content: 'x' } }]],
+    ['message with non-string text', [{ type: 'message', turn: { index: 0, role: 'bot', content: 5 } }]],
+    ['verdict with bad severity', [{ type: 'verdict', verdict: 'Reprovado', score: 1, violations: [{ severity: 'zzz' }] }]],
+    ['verdict with non-numeric score', [{ type: 'verdict', verdict: 'Reprovado', score: 'x', violations: [] }]],
+    ['verdict with unknown label', [{ type: 'verdict', verdict: 'Talvez', score: 1, violations: [] }]],
+  ])('drops a saved case with %s', (_n, events) => {
+    const s = memory();
+    s.data.set(CASES_KEY, bad(events));
+    expect(listCases(s)).toEqual([]);
+  });
+  it('still parses the bundled replay', () => expect(() => parseReplay(recorded)).not.toThrow());
+});
+
+describe('quota failure', () => {
+  it('drops the oldest entry and retries once', () => {
+    const s = memory();
+    saveCase(s, mk('old', '2026-12-01T00:00:00.000Z'));
+    saveCase(s, mk('mid', '2026-12-02T00:00:00.000Z'));
+    let fails = 1;
+    const set = s.setItem;
+    s.setItem = (k: string, v: string) => { if (fails-- > 0) throw new Error('quota'); set(k, v); };
+    saveCase(s, mk('new', '2026-12-03T00:00:00.000Z'));
+    expect(listCases(s).map((c) => c.id)).toEqual(['new', 'mid']);
+  });
+  it('swallows a second failure', () => expect(() => saveCase(memory({ failSet: true }), mk('a'))).not.toThrow());
+});
+
+describe('deleted-id tombstone', () => {
+  it('remembers deleted ids; a new id is not marked', () => {
+    const s = memory();
+    markDeleted(s, 'a');
+    markDeleted(s, ['b', 'c']);
+    expect(['a', 'b', 'c'].map((i) => wasDeleted(s, i))).toEqual([true, true, true]);
+    expect(wasDeleted(s, 'new-run')).toBe(false);
+  });
+  it('keeps the newest 100', () => {
+    const s = memory();
+    markDeleted(s, Array.from({ length: MAX_DELETED + 5 }, (_, i) => `d${i}`));
+    expect(wasDeleted(s, 'd0')).toBe(false);
+    expect(wasDeleted(s, 'd5')).toBe(true);
+    expect(wasDeleted(s, `d${MAX_DELETED + 4}`)).toBe(true);
+  });
+  it('treats corrupted data as empty and never throws', () => {
+    const s = memory();
+    s.data.set(DELETED_KEY, '{oops');
+    expect(wasDeleted(s, 'a')).toBe(false);
+    markDeleted(s, 'a');
+    expect(wasDeleted(s, 'a')).toBe(true);
+    expect(() => { markDeleted(memory({ failGet: true }), 'a'); markDeleted(memory({ failSet: true }), 'a'); markDeleted(undefined, 'a'); }).not.toThrow();
+    expect(wasDeleted(memory({ failGet: true }), 'a')).toBe(false);
+    expect(wasDeleted(undefined, 'a')).toBe(false);
+  });
+});
+
+describe('shouldCloseOnBackdrop', () => {
+  const dialog = {} as EventTarget;
+  const inner = {} as EventTarget;
+  it('closes only when press and release are both on the dialog itself', () => {
+    expect(shouldCloseOnBackdrop(dialog, dialog, dialog)).toBe(true);
+    expect(shouldCloseOnBackdrop(inner, dialog, dialog)).toBe(false);
+    expect(shouldCloseOnBackdrop(dialog, inner, dialog)).toBe(false);
+    expect(shouldCloseOnBackdrop(null, dialog, dialog)).toBe(false);
+  });
+});
+
+describe('freshRunState', () => {
+  // Proves the reset values: RunView and TestRun take their initial state from this function, so a remount (key={attempt}) starts from exactly this.
+  it('is empty: no selected turn, analysis closed, nothing saved', () => {
+    expect(freshRunState()).toEqual({ target: null, analysisOpen: false, saved: false, savedId: null });
+  });
+  it('returns a new object each time', () => expect(freshRunState()).not.toBe(freshRunState()));
+});
+
+describe('corrupted case', () => {
+  it('caseSummary does not crash on a case without a verdict', () => {
+    expect(caseSummary(mk('a', undefined, [])).turns).toBe(0);
   });
 });

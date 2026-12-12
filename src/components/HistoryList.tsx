@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import CaseModal from '@/components/CaseModal';
 import Modal from '@/components/Modal';
 import { VerdictBadge } from '@/components/VerdictBadge';
-import { browserStorage, caseSummary, clearCases, deleteCase, listCases, type SavedCase } from '@/lib/case-history';
+import { browserStorage, caseSummary, clearCases, deleteCase, listCases, markDeleted, type SavedCase } from '@/lib/case-history';
 import { formatCaseDate } from '@/lib/case-view';
 import { PERSONA_LABELS } from '@/lib/personas';
 import { STORE_UI } from '@/lib/store-ui';
@@ -68,8 +68,14 @@ export default function HistoryList() {
   };
   const confirm = () => {
     if (!ask) return;
-    if (ask.kind === 'all') clearCases(browserStorage());
-    else deleteCase(browserStorage(), ask.c.id);
+    const storage = browserStorage();
+    if (ask.kind === 'all') {
+      markDeleted(storage, (cases ?? []).map((c) => c.id));
+      clearCases(storage);
+    } else {
+      markDeleted(storage, ask.c.id);
+      deleteCase(storage, ask.c.id);
+    }
     setCases(listCases(browserStorage()));
     setAsk(null);
     // the card is gone: hand focus to the page
