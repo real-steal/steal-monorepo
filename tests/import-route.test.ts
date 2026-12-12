@@ -64,5 +64,16 @@ describe('history UI', () => {
     for (const t of ['a.json', 'Analisando a conversa com o juiz…', '5s', 'role="progressbar"', 'Concluído: Aprovado · 90', '>Abrir<', 'Persona não reconhecida.', 'Na fila']) expect(h).toContain(t);
     expect(renderToStaticMarkup(createElement(ImportProgress, { now: 0, onOpen: noop, jobs: [{ name: 'a.json', phase: 'run', start: 0 }] }))).toContain('Lendo o arquivo…');
   });
+  it('shows the source icon marker only for imported cases, in card and modal', async () => {
+    const noop = () => {};
+    const imp = renderToStaticMarkup(createElement(CaseCard, { c, onOpen: noop, onDelete: noop }));
+    const live = renderToStaticMarkup(createElement(CaseCard, { c: { ...c, id: 'run-1' }, onOpen: noop, onDelete: noop }));
+    expect(imp).toContain('data-source="import"');
+    expect(imp).toContain('title="Importado de arquivo JSON"');
+    expect(live).not.toContain('data-source="import"');
+    const CaseModal = (await import('@/components/CaseModal')).default;
+    expect(renderToStaticMarkup(createElement(CaseModal, { c, onClose: noop }))).toContain('data-source="import"');
+    expect(renderToStaticMarkup(createElement(CaseModal, { c: { ...c, id: 'run-1' }, onClose: noop }))).not.toContain('data-source="import"');
+  });
   it('empty state mentions import', () => expect(renderToStaticMarkup(createElement(EmptyHistory))).toContain('importe'));
 });

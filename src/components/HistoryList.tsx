@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import CaseModal from '@/components/CaseModal';
 import Modal from '@/components/Modal';
+import { SourceIcon } from '@/components/SourceIcon';
 import { VerdictBadge } from '@/components/VerdictBadge';
 import { browserStorage, caseSummary, clearCases, deleteCase, listCases, markDeleted, saveCase, type SavedCase } from '@/lib/case-history';
 import { formatCaseDate } from '@/lib/case-view';
@@ -21,7 +22,10 @@ export function CaseCard({ c, onOpen, onDelete }: { c: SavedCase; onOpen: (opene
   return (
     <li className="hcase">
       <button type="button" className="hcase__open" onClick={(e) => onOpen(e.currentTarget)}>
-        <span className="eyebrow">{store}{isImported(c) && <> · <span className="tag">Importado</span></>}</span>
+        <span className="hcase__head">
+          <SourceIcon imported={isImported(c)} />
+          <span className="eyebrow">{store}{isImported(c) && <> · <span className="tag">Importado</span></>}</span>
+        </span>
         <strong className="hcase__persona">{persona}</strong>
         <span className="hcase__stats">
           <VerdictBadge verdict={s.verdict} />

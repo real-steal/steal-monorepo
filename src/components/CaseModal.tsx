@@ -5,6 +5,7 @@ import Analysis from '@/components/Analysis';
 import { ChatLog } from '@/components/ChatLog';
 import Modal from '@/components/Modal';
 import Report from '@/components/Report';
+import { SourceIcon } from '@/components/SourceIcon';
 import { VerdictBadge } from '@/components/VerdictBadge';
 import { caseSummary, type SavedCase } from '@/lib/case-history';
 import { formatCaseDate } from '@/lib/case-view';
@@ -41,6 +42,7 @@ export default function CaseModal({ c, onClose }: { c: SavedCase; onClose: () =>
     <Modal wide titleId={`${ID}-title`} title={`${storeName(c.storeId)} · ${persona}`} onClose={onClose}>
       <div className="modal__body" ref={root}>
         <p className="modal__meta">
+          {c.id.startsWith('import-') && <span className="hcase__head"><SourceIcon imported /><span className="tag">Importado</span></span>}
           <VerdictBadge verdict={s.verdict} />
           <span>{s.verdict === 'Incompleto' ? 'Sem score' : `Score ${s.score}/100`}</span>
           <span>{formatCaseDate(c.savedAt)}</span>

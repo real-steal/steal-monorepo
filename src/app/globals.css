@@ -675,3 +675,8 @@ main:focus-visible { box-shadow: none; outline: none; }
   .iprog__fill { animation: none; transform: none; width: 100%; opacity: .35; }
 }
 @media (forced-colors: active) { .iprog__fill { background: Highlight; } .iprog { border: 1px solid CanvasText; } }
+
+/* case source icon */
+.hcase__head { display: flex; align-items: center; gap: var(--space-3); }
+.srcicon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+@media (forced-colors: active) { .srcicon { border: 1px solid CanvasText; } }
