@@ -22,9 +22,12 @@ export function lossBySeverity(violations: Violation[]): Record<Severity, { coun
   return out;
 }
 
-export function lossPerViolation(violations: Violation[]): { label: string; points: number; severity: Severity; turn: number }[] {
+/** With `turns`, a violation whose turn is not in the list sits at the last turn, as in scoreSeries. */
+export function lossPerViolation(violations: Violation[], turns?: Turn[]): { label: string; points: number; severity: Severity; turn: number }[] {
+  const known = turns && new Set(turns.map((t) => t.index));
+  const last = turns?.at(-1)?.index ?? -1;
   return violations
-    .map((v) => ({ label: v.rule, points: PENALTY[v.severity], severity: v.severity, turn: v.turn }))
+    .map((v) => ({ label: v.rule, points: PENALTY[v.severity], severity: v.severity, turn: !known || known.has(v.turn) ? v.turn : last }))
     .sort((a, b) => b.points - a.points || a.turn - b.turn);
 }
 

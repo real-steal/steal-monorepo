@@ -33,6 +33,7 @@ export default function RunView({ storeId, personaId, events, status, statusLabe
   const [target, setTarget] = useState<number | null>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const analysisRef = useRef<HTMLDetailsElement>(null);
+  const [analysisOpen, setAnalysisOpen] = useState(false);
   const store = getStore(storeId)!;
   const persona = PERSONA_LABELS[personaId];
   const ui = runStatus(events, status);
@@ -58,6 +59,7 @@ export default function RunView({ storeId, personaId, events, status, statusLabe
     if (!el) return;
     el.open = true;
     el.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+    el.querySelector('summary')?.focus({ preventScroll: true });
   }
 
   return (
@@ -115,11 +117,11 @@ export default function RunView({ storeId, personaId, events, status, statusLabe
               <div className="actions">{restart}<Link href="/#personas" className="textlink">Montar outro teste</Link></div>
             </div>
           ) : (
-            <Report events={events} status={status} selectedTurn={target} onSelectTurn={goToTurn} onOpenAnalysis={verdict ? openAnalysis : undefined} restart={restart} replayLink={!recorded} />
+            <Report events={events} status={status} selectedTurn={target} onSelectTurn={goToTurn} onOpenAnalysis={verdict ? openAnalysis : undefined} analysisOpen={analysisOpen} restart={restart} replayLink={!recorded} />
           )}
         </aside>
       </div>
-      {verdict && <Analysis ref={analysisRef} turns={turns} violations={violations} />}
+      {verdict && <Analysis ref={analysisRef} onToggle={setAnalysisOpen} turns={turns} violations={violations} />}
     </>
   );
 }

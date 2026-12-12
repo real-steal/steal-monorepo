@@ -58,6 +58,9 @@ describe('loss data', () => {
   it('is empty without violations', () => {
     expect(lossPerViolation([])).toEqual([]);
   });
+  it('places an unknown turn at the last turn when turns are given, like scoreSeries', () => {
+    expect(lossPerViolation([v('alta', 9), v('baixa', 1)], turns(3)).map((r) => r.turn)).toEqual([2, 1]);
+  });
 });
 
 describe('lengthSeries', () => {

@@ -67,7 +67,7 @@ function ScoreChart({ turns, violations }: { turns: Turn[]; violations: Violatio
   const last = series.length - 1;
   const final = series[last].score;
   const hits = (i: number) => violations.filter((v) => (i > 0 && v.turn === series[i].turn) || (i === last && !turns.some((t) => t.index === v.turn)));
-  const step = Math.ceil(series.length / 12);
+  const step = Math.ceil(series.length / 6);
 
   const tip: Tip =
     at === null
@@ -83,6 +83,8 @@ function ScoreChart({ turns, violations }: { turns: Turn[]; violations: Violatio
   function onKey(e: KeyboardEvent) {
     if (e.key === 'ArrowRight') setAt((a) => Math.min(last, (a ?? -1) + 1));
     else if (e.key === 'ArrowLeft') setAt((a) => Math.max(0, (a ?? last + 1) - 1));
+    else if (e.key === 'Home') setAt(0);
+    else if (e.key === 'End') setAt(last);
     else if (e.key === 'Escape') setAt(null);
     else return;
     if (e.key !== 'Escape') e.preventDefault();
@@ -147,11 +149,11 @@ function ScoreChart({ turns, violations }: { turns: Turn[]; violations: Violatio
 }
 
 /* 2 · points lost per violation, biggest first; severity is the text label, not the colour */
-function LossChart({ violations }: { violations: Violation[] }) {
-  const rows = lossPerViolation(violations);
+function LossChart({ turns, violations }: { turns: Turn[]; violations: Violation[] }) {
+  const rows = lossPerViolation(violations, turns);
   const bySev = lossBySeverity(violations);
   const total = rows.reduce((s, r) => s + r.points, 0);
-  const rowH = 32, m = { l: 92, r: 36, t: 8, b: 24 };
+  const rowH = 34, m = { l: 112, r: 36, t: 8, b: 24 };
   const H = m.t + rows.length * rowH + m.b;
   const pw = W - m.l - m.r;
   const maxPts = Math.max(...Object.values(PENALTY));
@@ -161,7 +163,7 @@ function LossChart({ violations }: { violations: Violation[] }) {
   const name = (r: (typeof rows)[number]) => `${SEV(r.severity)}, ${at0(r.turn)}`;
   const bySevText = SEVERITIES.filter((s) => bySev[s].count > 0).map((s) => `${bySev[s].count} ${severityLabel(s)}`).join(', ');
   const desc = rows.length === 0 ? 'Nenhuma infração: nenhum ponto perdido.' : `${total} pontos em ${rows.length} ${rows.length === 1 ? 'infração' : 'infrações'} (${bySevText}). O score não fica abaixo de 0.`;
-  const tip: Tip = at === null ? null : { x: x(rows[at].points), y: m.t + at * rowH + 6, value: `−${rows[at].points} pts`, label: rows[at].label, extra: [name(rows[at])] };
+  const tip: Tip = at === null || !rows[at] ? null : { x: x(rows[at].points), y: m.t + at * rowH + 6, value: `−${rows[at].points} pts`, label: rows[at].label, extra: [name(rows[at])] };
 
   return (
     <Figure
@@ -228,7 +230,7 @@ function LossChart({ violations }: { violations: Violation[] }) {
 
 /* 3 · message length per turn: bot = solid bar, customer = hollow bar, flagged = diamond above */
 function LengthChart({ turns, violations }: { turns: Turn[]; violations: Violation[] }) {
-  const H = 200, m = { l: 36, r: 12, t: 22, b: 28 };
+  const H = 200, m = { l: 40, r: 12, t: 22, b: 30 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   const rows = lengthSeries(turns, violations);
   const max = Math.max(50, Math.ceil(Math.max(0, ...rows.map((r) => r.length)) / 50) * 50);
@@ -236,10 +238,11 @@ function LengthChart({ turns, violations }: { turns: Turn[]; violations: Violati
   const cw = Math.min(24, band * 0.6);
   const y = (v: number) => m.t + (1 - v / max) * ph;
   const [at, setAt] = useState<number | null>(null);
+  const labelStep = Math.ceil(rows.length / 6);
   const who = (r: (typeof rows)[number]) => (r.role === 'bot' ? 'bot' : 'cliente');
   const name = (r: (typeof rows)[number]) => `${T(r.turn)} (${who(r)})${r.flagged ? ', com infração' : ''}`;
   const flaggedCount = rows.filter((r) => r.flagged).length;
-  const tip: Tip = at === null ? null : { x: m.l + band * (at + 0.5), y: y(rows[at].length), value: `${rows[at].length} caracteres`, label: name(rows[at]) };
+  const tip: Tip = at === null || !rows[at] ? null : { x: m.l + band * (at + 0.5), y: y(rows[at].length), value: `${rows[at].length} caracteres`, label: name(rows[at]) };
 
   return (
     <Figure
@@ -275,7 +278,7 @@ function LengthChart({ turns, violations }: { turns: Turn[]; violations: Violati
         {[0, max / 2, max].map((v) => (
           <g key={v}>
             <line className="chart__grid" x1={m.l} x2={W - m.r} y1={y(v)} y2={y(v)} />
-            <text className="chart__axis" x={m.l - 8} y={y(v) + 4} textAnchor="end">{v}</text>
+            <text className="chart__axis" x={m.l - 8} y={y(v) + 5} textAnchor="end">{v}</text>
           </g>
         ))}
         {rows.map((r, i) => {
@@ -297,7 +300,7 @@ function LengthChart({ turns, violations }: { turns: Turn[]; violations: Violati
               <rect className="chart__hit" x={cx - band / 2} y={m.t} width={band} height={ph + m.b} />
               <path className={`chart__bar${r.role === 'bot' ? '' : ' is-hollow'}`} d={barPath(cx - cw / 2, y(r.length), cw, h, false)} />
               {r.flagged && <path className="chart__flag" d={`M${cx},${y(r.length) - 13}l5,5l-5,5l-5,-5z`} />}
-              <text className="chart__axis" x={cx} y={H - 8} textAnchor="middle">T{r.turn + 1}</text>
+              {i % labelStep === 0 && <text className="chart__axis" x={cx} y={H - 8} textAnchor="middle">T{r.turn + 1}</text>}
             </g>
           );
         })}
@@ -307,9 +310,9 @@ function LengthChart({ turns, violations }: { turns: Turn[]; violations: Violati
   );
 }
 
-const Analysis = forwardRef<HTMLDetailsElement, { turns: Turn[]; violations: Violation[] }>(function Analysis({ turns, violations }, ref) {
+const Analysis = forwardRef<HTMLDetailsElement, { turns: Turn[]; violations: Violation[]; onToggle?: (open: boolean) => void }>(function Analysis({ turns, violations, onToggle }, ref) {
   return (
-    <details className="analysis" id="analise" ref={ref}>
+    <details className="analysis" id="analise" ref={ref} onToggle={(e) => onToggle?.(e.currentTarget.open)}>
       <summary>
         <span>
           <strong>Análise detalhada</strong>
@@ -319,7 +322,7 @@ const Analysis = forwardRef<HTMLDetailsElement, { turns: Turn[]; violations: Vio
       </summary>
       <div className="charts">
         <ScoreChart turns={turns} violations={violations} />
-        <LossChart violations={violations} />
+        <LossChart turns={turns} violations={violations} />
         <LengthChart turns={turns} violations={violations} />
       </div>
     </details>

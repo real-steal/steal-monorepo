@@ -15,6 +15,7 @@ type Props = {
   replayLink?: boolean;
   /** Opens and scrolls to the detailed analysis. */
   onOpenAnalysis?: () => void;
+  analysisOpen?: boolean;
 };
 
 const ICON = { Aprovado: 'M5 12.5l4.5 4.5L19 7.5', Reprovado: 'M7 7l10 10M17 7L7 17', Incompleto: 'M6 12h12' } as const;
@@ -30,7 +31,7 @@ function FallbackBadge() {
   );
 }
 
-export default function Report({ events, status, selectedTurn, onSelectTurn, restart, replayLink = true, onOpenAnalysis }: Props) {
+export default function Report({ events, status, selectedTurn, onSelectTurn, restart, replayLink = true, onOpenAnalysis, analysisOpen = false }: Props) {
   const verdict = events.find((e) => e.type === 'verdict');
   const error = events.find((e) => e.type === 'error');
   const phase = runPhase(events, status);
@@ -127,7 +128,7 @@ export default function Report({ events, status, selectedTurn, onSelectTurn, res
           })}
         </ul>
       )}
-      {onOpenAnalysis && <div className="actions"><button type="button" className="pill pill--sm pill--ghost" onClick={onOpenAnalysis}>Ver análise detalhada</button></div>}
+      {onOpenAnalysis && <div className="actions"><button type="button" className="pill pill--sm pill--ghost" aria-expanded={analysisOpen} aria-controls="analise" onClick={onOpenAnalysis}>Ver análise detalhada</button></div>}
       {partial && <div className="actions">{restart}{replayLink && <Link href="/replay" className="textlink">Ver replay gravado</Link>}</div>}
     </div>
   );

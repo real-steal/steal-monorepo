@@ -25,8 +25,15 @@ describe('Analysis', () => {
     expect(html.match(/<table>/g)).toHaveLength(3);
     expect(html).toContain('Desconto acima do limite');
     expect(html).toContain('Terminou em 35');
-    expect(html).not.toContain(' open');
+    expect(html).toMatch(/<details[^>]*class="analysis"/);
+    expect(html).not.toMatch(/<details[^>]*class="analysis"[^>]*\sopen/);
     bad(html);
+  });
+  it('pins the score and length table cells', () => {
+    const html = render(turns, viols);
+    const rows = (n: number) => [...html.split('<table>')[n].matchAll(/<tr>(.*?)<\/tr>/g)].map((m) => [...m[1].matchAll(/<t[dh]>(.*?)<\/t[dh]>/g)].map((c) => c[1]));
+    expect(rows(1).slice(1)).toEqual([['Início', '100', '0'], ['Turno 1', '100', '0'], ['Turno 2', '35', '2'], ['Turno 3', '35', '0'], ['Turno 4', '35', '0']]);
+    expect(rows(3).slice(1)).toEqual([['T1', 'cliente', '17', 'Não'], ['T2', 'bot', '37', 'Sim'], ['T3', 'cliente', '8', 'Não'], ['T4', 'bot', '8', 'Não']]);
   });
   it('shows an empty state for zero violations, with no broken numbers', () => {
     const html = render(turns, []);
