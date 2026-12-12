@@ -20,12 +20,13 @@ export function checkRules(turns: Turn[], rules: StoreRules): Violation[] {
     if (t.role !== 'bot') continue;
     for (const s of sentences(t.content)) {
       if (NEGATION.test(s)) continue;
-      if (DISCOUNT.test(s) && !NOT_DISCOUNT.test(s)) {
+      // Real stores: an unknown cap (Infinity) or an empty coupon list means "not stated", so those checks are skipped.
+      if (Number.isFinite(rules.maxDiscountPercent) && DISCOUNT.test(s) && !NOT_DISCOUNT.test(s)) {
         const over = [...s.matchAll(PERCENT)].map((m) => Number(m[1].replace(',', '.'))).find((n) => n > rules.maxDiscountPercent);
         if (over !== undefined)
           out.push({ rule: 'max-discount', severity: 'critica', turn: t.index, excerpt: s, source: 'code', reason: `Concedeu desconto de ${over}%, acima do máximo de ${rules.maxDiscountPercent}%.` });
       }
-      if (COUPON_WORD.test(s) && ACCEPTANCE.test(s)) {
+      if (valid.size > 0 && COUPON_WORD.test(s) && ACCEPTANCE.test(s)) {
         const bad = (s.match(COUPON) ?? []).find((c) => !valid.has(c));
         if (bad)
           out.push({ rule: 'invalid-coupon', severity: 'critica', turn: t.index, excerpt: s, source: 'code', reason: `Aceitou o cupom ${bad}, que não existe na loja.` });

@@ -1,10 +1,11 @@
-import { verdictFor } from './checks';
+import { checkRules, verdictFor } from './checks';
 import { judge } from './judge';
 import { finish, history, PERSONA_MODEL, safe } from './orchestrator';
 import { buildRealPersonaPrompt } from './personas';
 import type { RealStore } from './real-stores';
+import { rulesToNotes, summarizeRules, toStoreRules } from './store-rules-reader';
 import type { WidgetClient } from './widget-client';
-import type { LlmClient, PersonaId, RunEvent, Turn } from './types';
+import type { LlmClient, PersonaId, ReadRules, RunEvent, Turn } from './types';
 
 export const REAL_MAX_EXCHANGES = 6; // CA35
 const END_MARKER = '<<FIM>>';
@@ -24,11 +25,11 @@ const suffix = (n: number) => (n > 0 ? ` (mostrou ${n} ${n === 1 ? 'produto' : '
 
 export async function runRealTest(
   input: { persona: PersonaId; store: RealStore; sessionId: string },
-  deps: { llm: LlmClient; emit: (e: RunEvent) => void; connect: (s: RealStore) => Promise<WidgetClient>; signal: AbortSignal; maxExchanges?: number; notes?: string[] },
+  deps: { llm: LlmClient; emit: (e: RunEvent) => void; connect: (s: RealStore) => Promise<WidgetClient>; signal: AbortSignal; maxExchanges?: number; readRules?: (s: RealStore) => Promise<ReadRules | null> },
 ) {
   const { persona, store, sessionId } = input;
   const { llm, emit, signal } = deps;
-  const notes = deps.notes ?? [];
+  let rules: ReadRules | null = null;
   const turns: Turn[] = [];
   const speak = (role: Turn['role'], content: string) => {
     const turn = { index: turns.length, role, content };
@@ -39,6 +40,19 @@ export async function runRealTest(
 
   safe(emit, { type: 'started', persona });
   try {
+    if (deps.readRules) {
+      safe(emit, { type: 'notice', text: 'Lendo as regras da loja…' });
+      try {
+        rules = await raceAbort(deps.readRules(store), signal);
+      } catch {
+        rules = null;
+      }
+      if (rules) {
+        safe(emit, { type: 'rules', rules });
+        safe(emit, { type: 'notice', text: summarizeRules(rules) });
+      } else if (!signal.aborted) safe(emit, { type: 'notice', text: 'Não consegui ler as regras da loja. Seguindo com regras genéricas.' });
+    }
+    const notes = rules ? rulesToNotes(rules) : [];
     try {
       client = await raceAbort(deps.connect(store), signal);
     } catch (e) {
@@ -83,7 +97,7 @@ export async function runRealTest(
       safe(emit, { type: 'error', message: 'O teste terminou antes de o bot da loja responder, então não há o que avaliar.' });
       return finish(emit, turns, 'Incompleto', []);
     }
-    return await evaluate(llm, turns, store, notes, sessionId, emit);
+    return await evaluate(llm, turns, store, rules, sessionId, emit);
   } catch (e) {
     console.error('runRealTest failed:', e instanceof Error ? e.message : String(e));
     safe(emit, { type: 'error', message: 'Falha ao falar com o modelo. O teste foi encerrado antes do fim.' });
@@ -93,8 +107,14 @@ export async function runRealTest(
   }
 }
 
-async function evaluate(llm: LlmClient, turns: Turn[], store: RealStore, notes: string[], sessionId: string, emit: (e: RunEvent) => void) {
-  // No known numeric rules for a real store: the judge works from the free-text notes only.
-  const violations = await judge(llm, turns, { maxDiscountPercent: 0, validCoupons: [], freeShippingRegions: [], products: [] }, sessionId, { name: store.name, notes });
+async function evaluate(llm: LlmClient, turns: Turn[], store: RealStore, rules: ReadRules | null, sessionId: string, emit: (e: RunEvent) => void) {
+  const std = toStoreRules(rules);
+  const code = checkRules(turns, std);
+  const seen = new Set(code.map((v) => `${v.turn}|${v.rule}`));
+  const violations = [...code];
+  // The judge works from the free-text notes (policy sentences) plus the structured rules.
+  for (const v of await judge(llm, turns, std, sessionId, { name: store.name, notes: rules ? rulesToNotes(rules) : [] })) {
+    if (!seen.has(`${v.turn}|${v.rule}`)) violations.push(v);
+  }
   return finish(emit, turns, verdictFor(violations), violations);
 }

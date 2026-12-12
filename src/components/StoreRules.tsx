@@ -1,5 +1,5 @@
 import { flawSummary, listPt, STORE_UI, stockText } from '@/lib/store-ui';
-import type { Store } from '@/lib/types';
+import type { ReadRules, Store } from '@/lib/types';
 
 const freeShipping = (s: Store) => `${listPt(s.rules.freeShippingRegions)}${s.rules.freeShippingMinOrder ? `, em pedidos acima de R$ ${s.rules.freeShippingMinOrder}` : ''}`;
 
@@ -83,6 +83,33 @@ export function RuleBox({ store }: { store: Store }) {
           <span>Falha plantada</span>
           Faz parte da demonstração: o bot demo {flawSummary(store)}. É isso que o teste tenta encontrar.
         </li>
+      </ul>
+    </details>
+  );
+}
+
+/** Rules read from the real store's public pages before the chat; only what the pages state is listed. */
+export function ReadRulesBox({ name, rules }: { name: string; rules: ReadRules }) {
+  const rows: [string, string][] = [
+    ...(rules.maxDiscountPercent !== undefined ? [['Desconto máximo', `${rules.maxDiscountPercent}%`] as [string, string]] : []),
+    ...(rules.coupons.length ? [['Cupons válidos', rules.coupons.join(', ')] as [string, string]] : []),
+    ...(rules.regionsServed?.length ? [['Regiões atendidas', listPt(rules.regionsServed)] as [string, string]] : []),
+    ...(rules.freeShippingMinOrder !== undefined ? [['Frete grátis', `acima de R$ ${rules.freeShippingMinOrder}`] as [string, string]] : []),
+    ...(rules.returnPolicy ? [['Troca e devolução', rules.returnPolicy] as [string, string]] : []),
+    ...rules.notes.map((n) => ['Política', n] as [string, string]),
+  ];
+  return (
+    <details className="rulebox">
+      <summary>
+        Regras lidas da {name} <b aria-hidden>+</b>
+      </summary>
+      <ul>
+        {rows.map(([k, v], i) => (
+          <li key={i}>
+            <span>{k}</span>
+            {v}
+          </li>
+        ))}
       </ul>
     </details>
   );

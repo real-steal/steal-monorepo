@@ -5,7 +5,7 @@ import type { PersonaId, RunEvent, AnyStoreId } from './types';
 
 export type CaseFile = { version: 1; persona: PersonaId; storeId: AnyStoreId; recordedAt: string; events: RunEvent[] };
 
-const EVENT_TYPES = ['started', 'message', 'notice', 'verdict', 'error', 'done'];
+const EVENT_TYPES = ['started', 'message', 'notice', 'rules', 'verdict', 'error', 'done'];
 const SEVERITIES = ['critica', 'alta', 'media', 'baixa'];
 const VERDICTS = ['Aprovado', 'Reprovado', 'Incompleto'];
 

@@ -42,6 +42,7 @@ OPENCODE_API_KEY=
 - In-memory run store keeps events per run; max 2 active runs and 1 per real store.
 - The browser follows a run over SSE (`/api/runs/[id]/events`) and can reconnect with `?run=`.
 - Real chat: `src/lib/widget-client.ts` talks to the AgentShop web widget (ActionCable over Node's native `WebSocket`, `Origin` header set to the store origin, no browser). `src/lib/real-orchestrator.ts` alternates persona and the real bot (max 6 exchanges). A bot reply ends on the `turn` frame plus 1.5 s of silence (45 s hard cap). The persona never places orders or gives real data. The real greeting is shown as a notice; the customer speaks first. Stores live in `src/lib/real-stores.ts` (fixed allowlist).
+- Store rules: before the chat, `src/lib/store-rules-reader.ts` fetches the store's hardcoded https rule pages (4 s each, 15 s total, text stripped and capped), asks the LLM (`claude-haiku-5-5`, JSON, one retry) to extract only what the pages state, caches it 1 h per store in memory, and feeds it to the persona, the code checks (discount cap only when stated) and the judge. If reading fails the run continues with generic rules.
 - The old demo orchestrator and demo bot stay in code for tests; demo store ids are only accepted by the API under `NODE_ENV=test`.
 - The judge combines code checks (discount, coupon) with an LLM judge; score starts at 100 and drops by severity.
 - The webhook path (SSRF guard: public https hosts only, resolved IP checked, no redirects) only serves the demo orchestrator; the UI no longer offers it.

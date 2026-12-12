@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Analysis from '@/components/Analysis';
 import { ChatLog } from '@/components/ChatLog';
 import Report from '@/components/Report';
-import { RuleBox } from '@/components/StoreRules';
+import { ReadRulesBox, RuleBox } from '@/components/StoreRules';
 import { freshRunState } from '@/lib/run-state';
 import { scrollBehavior } from '@/lib/motion';
 import { PERSONA_LABELS } from '@/lib/personas';
@@ -38,6 +38,7 @@ export default function RunView({ storeId, personaId, events, status, problem, a
   const ui = runStatus(events, status);
 
   const turns = events.flatMap((e) => (e.type === 'message' ? [e.turn] : []));
+  const readRules = events.find((e) => e.type === 'rules')?.rules;
   const verdict = events.find((e) => e.type === 'verdict');
   const violations = verdict?.violations ?? [];
   const nextIsBot = turns.at(-1)?.role === 'customer';
@@ -99,6 +100,7 @@ export default function RunView({ storeId, personaId, events, status, problem, a
             </div>
           </section>
           {store && <RuleBox store={store} />}
+          {readRules && <ReadRulesBox name={storeName(storeId)} rules={readRules} />}
         </div>
 
         <aside className="run__side" aria-label="Laudo">

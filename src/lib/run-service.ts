@@ -2,6 +2,7 @@ import { createLlm } from './llm';
 import { STORES } from './stores';
 import { getRealStore } from './real-stores';
 import { runRealTest } from './real-orchestrator';
+import { readStoreRules } from './store-rules-reader';
 import { connectWidget } from './widget-client';
 import { runTest } from './orchestrator';
 import { callWebhook, defaultResolve } from './webhook';
@@ -44,6 +45,7 @@ export function startRun(persona: PersonaId, storeId: AnyStoreId, webhookUrl?: s
           llm,
           emit,
           signal: getSignal(id)!,
+          readRules: (s) => readStoreRules(s, { llm, sessionId: id }),
           connect: (s) => connectWidget({ widgetId: s.widgetId, origin: s.origin, pageUrl: s.pageUrl, pageTitle: s.pageTitle }),
         })
       : runner({ persona, store: STORES[storeId as keyof typeof STORES], sessionId: id }, {

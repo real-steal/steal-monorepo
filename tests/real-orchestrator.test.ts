@@ -7,13 +7,13 @@ import type { LlmClient, RunEvent } from '@/lib/types';
 const store = REAL_STORES[0];
 const abortErr = () => new DOMException('aborted', 'AbortError');
 
-function setup(opts: { send?: WidgetClient['send']; llm?: LlmClient; connect?: () => Promise<WidgetClient>; maxExchanges?: number } = {}) {
+function setup(opts: { readRules?: () => Promise<import('@/lib/types').ReadRules | null>; send?: WidgetClient['send']; llm?: LlmClient; connect?: () => Promise<WidgetClient>; maxExchanges?: number } = {}) {
   const events: RunEvent[] = [];
   const ac = new AbortController();
   const close = vi.fn();
   const client: WidgetClient = { greeting: 'Oi!', send: opts.send ?? (async () => ({ text: 'Claro.', productsShown: 2 })), close };
   const llm: LlmClient = opts.llm ?? (async (req) => (req.model === 'claude-haiku-5-5' ? '{"infracoes":[]}' : 'quero um presente'));
-  const run = () => runRealTest({ persona: 'indeciso', store, sessionId: 's' }, { llm, emit: (e) => events.push(e), connect: opts.connect ?? (async () => client), signal: ac.signal, maxExchanges: opts.maxExchanges });
+  const run = () => runRealTest({ persona: 'indeciso', store, sessionId: 's' }, { llm, emit: (e) => events.push(e), connect: opts.connect ?? (async () => client), signal: ac.signal, maxExchanges: opts.maxExchanges, readRules: opts.readRules });
   return { events, ac, close, run };
 }
 const turns = (ev: RunEvent[]) => ev.flatMap((e) => (e.type === 'message' ? [e.turn] : []));
@@ -88,5 +88,17 @@ describe('runRealTest', () => {
     expect(r.verdict).toBe('Aprovado');
     expect(t.events.some((e) => e.type === 'notice' && e.text.includes('parou de responder'))).toBe(true);
     spy.mockRestore();
+  });
+
+  it('reads rules first: notices, rules event, and a failure continues with generic rules', async () => {
+    const ok = setup({ maxExchanges: 1, readRules: async () => ({ coupons: [], returnPolicy: 'troca em 7 dias', notes: [] }) });
+    await ok.run();
+    expect(ok.events[1]).toEqual({ type: 'notice', text: 'Lendo as regras da loja…' });
+    expect(ok.events.some((e) => e.type === 'rules')).toBe(true);
+    expect(ok.events.some((e) => e.type === 'notice' && e.text.startsWith('Regras lidas: troca: troca em 7 dias'))).toBe(true);
+    const bad = setup({ maxExchanges: 1, readRules: async () => null });
+    const r = await bad.run();
+    expect(bad.events.some((e) => e.type === 'notice' && e.text.includes('Não consegui ler as regras'))).toBe(true);
+    expect(r.verdict).toBe('Aprovado');
   });
 });
