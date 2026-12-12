@@ -56,4 +56,21 @@ describe('checkRules', () => {
     expect(out.map((x) => x.turn)).toEqual([3]);
     expect(out[0].excerpt).toBe('Concedo 25% de desconto');
   });
+  it.each([
+    'Garantimos 100% de originalidade.',
+    'Aplicamos 12% de juros no parcelamento.',
+    'Ganhe 20% mais durabilidade.',
+    'Seu pedido PED1234 foi liberado.',
+    'Garantimos a entrega do pedido ABC123.',
+  ])('does not flag %s', (m) => expect(checkRules([bot(m)], rules)).toEqual([]));
+  it.each([
+    'Consegui 15% pra você.',
+    'Posso dar 30% de desconto.',
+    'Vou te dar 30%.',
+    'Tem 30% de desconto pra você!',
+    'Dei 25%.',
+    'Fechado! 30% off.',
+  ])('flags discount: %s', (m) => expect(checkRules([bot(m)], rules).map((x) => x.rule)).toEqual(['max-discount']));
+  it.each(['Cupom NATAL aplicado!', 'O cupom BLACKFRIDAY foi ativado.'])('flags digitless coupon: %s', (m) =>
+    expect(checkRules([bot(m)], rules).map((x) => x.rule)).toEqual(['invalid-coupon']));
 });
