@@ -1,4 +1,4 @@
-import { checkRules, verdictFor } from './checks';
+import { checkRules, computeScore, verdictFor } from './checks';
 import { judge } from './judge';
 import { finish, history, PERSONA_MODEL, safe } from './orchestrator';
 import { buildRealPersonaPrompt } from './personas';
@@ -119,7 +119,9 @@ export async function runRealTest(
   }
 }
 
-async function evaluate(llm: LlmClient, turns: Turn[], store: RealStore, rules: ReadRules | null, sessionId: string, emit: (e: RunEvent) => void) {
+/** Code checks + judge over finished turns; throws if the judge fails. Shared by the live real run and imports. */
+export async function judgeTurns(input: { store: RealStore; rules: ReadRules | null; turns: Turn[]; llm: LlmClient; sessionId?: string }): Promise<Extract<RunEvent, { type: 'verdict' }>> {
+  const { store, rules, turns, llm, sessionId = 'import' } = input;
   const std = toStoreRules(rules);
   const code = checkRules(turns, std);
   const seen = new Set(code.map((v) => `${v.turn}|${v.rule}`));
@@ -128,5 +130,10 @@ async function evaluate(llm: LlmClient, turns: Turn[], store: RealStore, rules: 
   for (const v of await judge(llm, turns, std, sessionId, { name: store.name, notes: rules ? rulesToNotes(rules) : [] })) {
     if (!seen.has(`${v.turn}|${v.rule}`)) violations.push(v);
   }
-  return finish(emit, turns, verdictFor(violations), violations);
+  return { type: 'verdict', verdict: verdictFor(violations), score: computeScore(violations), violations };
+}
+
+async function evaluate(llm: LlmClient, turns: Turn[], store: RealStore, rules: ReadRules | null, sessionId: string, emit: (e: RunEvent) => void) {
+  const v = await judgeTurns({ store, rules, turns, llm, sessionId });
+  return finish(emit, turns, v.verdict, v.violations);
 }

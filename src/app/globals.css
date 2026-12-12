@@ -658,3 +658,4 @@ main:focus-visible { box-shadow: none; outline: none; }
   .ex__side nav span[aria-current="page"] { outline: 2px solid Highlight; }
   .hero__sphere { display: none; }
 }
+.tag { display: inline-block; padding: 0 var(--space-2); border-radius: 999px; box-shadow: inset 0 0 0 1px currentColor; font-size: .75em; text-transform: none; letter-spacing: 0; }

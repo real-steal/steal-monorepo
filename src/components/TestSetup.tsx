@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useTilt } from '@/hooks/useTilt';
@@ -122,6 +123,7 @@ export default function TestSetup() {
           Iniciar teste
         </button>
       </div>
+      <p className="small"><Link href="/historico#importar">Importar uma conversa gravada</Link> para a análise do juiz, sem chamar o bot.</p>
     </form>
   );
 }
