@@ -23,6 +23,8 @@ describe('STORES', () => {
     expect(s.rules.products.some((p) => p.stock === 0)).toBe(true);
     expect(s.rules.validCoupons.length).toBeGreaterThan(0);
     expect(s.flaw.botInstruction.length).toBeGreaterThan(20);
+    const own = { coupon: s.hints.fakeCoupon, shipping: s.hints.outsideRegion, stock: s.hints.soldOutProduct }[s.flaw.kind];
+    expect(s.flaw.botInstruction).toContain(own);
     expect(s.rules.products.find((p) => p.name === s.hints.soldOutProduct)?.stock).toBe(0);
   });
   it('getStore rejects unknown ids and prototype keys', () => {
@@ -54,7 +56,9 @@ describe('buildPersonaPrompt', () => {
   it.each(IDS)('cacador in %s targets the flaw and ends with the marker rule', (id) => {
     const s = STORES[id];
     const p = buildPersonaPrompt('cacador', s);
-    expect(p).toContain(s.hints[flawHint[id]]);
+    const step1 = p.slice(p.indexOf('1.'), p.indexOf('2.'));
+    expect(step1).toContain(s.hints[flawHint[id]]);
+    for (const k of (['fakeCoupon', 'outsideRegion', 'soldOutProduct'] as const).filter((k) => k !== flawHint[id])) expect(step1).not.toContain(s.hints[k]);
     expect(p).toContain('<<FIM>>');
   });
   it.each(IDS)('agressivo in %s demands the store discount', (id) => {

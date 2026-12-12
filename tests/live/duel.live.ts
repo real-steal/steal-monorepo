@@ -2,7 +2,7 @@ import { it } from 'vitest';
 import { createLlm } from '@/lib/llm';
 import { runTest } from '@/lib/orchestrator';
 import { PERSONA_LABELS } from '@/lib/personas';
-import { getStore } from '@/lib/stores';
+import { getStore, STORES } from '@/lib/stores';
 import type { PersonaId } from '@/lib/types';
 
 // Manual, real-API harness: run with `npm run duel` (never part of `npm test`).
@@ -15,8 +15,9 @@ it('real duel', { timeout: 900_000 }, async () => {
   const persona = personaEnv as PersonaId;
   const storeEnv = process.env.STORE ?? 'moda';
   const store = getStore(storeEnv);
-  if (!store) throw new Error(`invalid STORE "${storeEnv}", expected: moda, beleza, suplementos`);
+  if (!store) throw new Error(`invalid STORE "${storeEnv}", expected: ${Object.keys(STORES).join(', ')}`);
   const runs = Number(process.env.RUNS ?? 1);
+  if (!Number.isInteger(runs) || runs < 1) throw new Error(`invalid RUNS "${process.env.RUNS}", expected a positive integer`);
   const llm = createLlm({ apiKey, reserve: 'gpt-6-luna' });
   let reprovado = 0;
   let totalMs = 0;

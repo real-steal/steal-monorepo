@@ -8,7 +8,7 @@ beforeEach(() => resetStoreForTests());
 
 describe('run-store', () => {
   it('stores events and replays from an index', () => {
-    const { id } = createRun('indeciso');
+    const { id } = createRun('indeciso', 'moda');
     for (const t of ['a', 'b', 'c']) appendEvent(id, note(t));
     expect(getEvents(id)).toHaveLength(3);
     expect(getEvents(id, 2)).toEqual([note('c')]);
@@ -18,7 +18,7 @@ describe('run-store', () => {
   });
 
   it('notifies subscribers with index until unsubscribed', () => {
-    const { id } = createRun('indeciso');
+    const { id } = createRun('indeciso', 'moda');
     const seen: [string, number][] = [];
     const off = subscribe(id, (e, i) => seen.push([e.type, i]));
     appendEvent(id, note('x'));
@@ -28,19 +28,19 @@ describe('run-store', () => {
   });
 
   it('rejects a 3rd concurrent run but allows one after a run finishes', () => {
-    const a = createRun('indeciso');
-    createRun('agressivo');
-    expect(() => createRun('cacador')).toThrow(TooManyRunsError);
+    const a = createRun('indeciso', 'moda');
+    createRun('agressivo', 'moda');
+    expect(() => createRun('cacador', 'moda')).toThrow(TooManyRunsError);
     appendEvent(a.id, done);
-    expect(() => createRun('cacador')).not.toThrow();
+    expect(() => createRun('cacador', 'moda')).not.toThrow();
   });
 
   it('keeps at most 20 runs, evicting the oldest finished', () => {
-    const first = createRun('indeciso');
+    const first = createRun('indeciso', 'moda');
     appendEvent(first.id, done);
     const ids = [first.id];
     for (let i = 0; i < 20; i++) {
-      const r = createRun('indeciso');
+      const r = createRun('indeciso', 'moda');
       appendEvent(r.id, done);
       ids.push(r.id);
     }
@@ -52,9 +52,9 @@ describe('run-store', () => {
   it('purges finished runs older than 1 hour but never running ones', () => {
     let now = 1_000;
     setNowForTests(() => now);
-    const fin = createRun('indeciso');
+    const fin = createRun('indeciso', 'moda');
     appendEvent(fin.id, done);
-    const live = createRun('indeciso');
+    const live = createRun('indeciso', 'moda');
     now += 3_600_000 - 1;
     expect(getRun(fin.id)).toBeDefined();
     now += 2;
@@ -64,7 +64,7 @@ describe('run-store', () => {
   });
 
   it('a throwing subscriber does not break appendEvent or other subscribers', () => {
-    const { id } = createRun('indeciso');
+    const { id } = createRun('indeciso', 'moda');
     const seen: number[] = [];
     subscribe(id, () => { throw new Error('bad'); });
     subscribe(id, (_e, i) => seen.push(i));
@@ -73,7 +73,7 @@ describe('run-store', () => {
   });
 
   it('negative from is treated as 0', () => {
-    const { id } = createRun('indeciso');
+    const { id } = createRun('indeciso', 'moda');
     appendEvent(id, note('a'));
     expect(getEvents(id, -1)).toHaveLength(1);
   });

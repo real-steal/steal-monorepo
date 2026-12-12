@@ -29,7 +29,7 @@ function purge() {
   for (const [id, r] of runs) if (r.status === 'done' && now() - r.createdAt > TTL_MS) runs.delete(id);
 }
 
-export function createRun(persona: PersonaId, storeId: StoreId = 'moda'): { id: string } {
+export function createRun(persona: PersonaId, storeId: StoreId): { id: string } {
   purge();
   const { runs, now } = state();
   if ([...runs.values()].filter((r) => r.status === 'running').length >= MAX_ACTIVE) throw new TooManyRunsError();
