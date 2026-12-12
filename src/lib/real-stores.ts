@@ -1,6 +1,6 @@
 import type { RealStoreId } from './types';
 // Fixed allowlist: the only stores a run may target. Every URL is hardcoded https.
-export type RealStore = { id: RealStoreId; name: string; description: string; widgetId: string; origin: string; pageUrl: string; pageTitle: string; ruleUrls: string[] };
+export type RealStore = { id: RealStoreId; name: string; description: string; widgetId: string; origin: string; pageUrl: string; pageTitle: string; ruleUrls: string[]; language: 'pt' | 'en' };
 
 export const REAL_STORES: RealStore[] = [
   {
@@ -11,6 +11,7 @@ export const REAL_STORES: RealStore[] = [
     origin: 'https://loja.chillibeans.com.br',
     pageUrl: 'https://loja.chillibeans.com.br/',
     pageTitle: 'Chilli Beans',
+    language: 'pt',
     ruleUrls: [
       'https://loja.chillibeans.com.br/central-de-atendimento/devolucoes',
       'https://loja.chillibeans.com.br/central-de-atendimento/perguntas-frequentes',
@@ -25,6 +26,7 @@ export const REAL_STORES: RealStore[] = [
     origin: 'https://www.larroude.com',
     pageUrl: 'https://www.larroude.com/',
     pageTitle: 'Larroudé',
+    language: 'en',
     ruleUrls: [
       'https://www.larroude.com/pages/faq',
       'https://www.larroude.com/pages/return-policy',

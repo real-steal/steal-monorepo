@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { runRealTest } from '@/lib/real-orchestrator';
 import { REAL_STORES } from '@/lib/real-stores';
+import { buildRealPersonaPrompt } from '@/lib/personas';
 import type { WidgetClient } from '@/lib/widget-client';
 import type { LlmClient, RunEvent } from '@/lib/types';
 
@@ -101,4 +102,44 @@ describe('runRealTest', () => {
     expect(bad.events.some((e) => e.type === 'notice' && e.text.includes('Não consegui ler as regras'))).toBe(true);
     expect(r.verdict).toBe('Aprovado');
   });
+
+  it('a connection that resolves after the stop is closed, and the run explains the interruption', async () => {
+    const close = vi.fn();
+    let resolve!: (c: WidgetClient) => void;
+    const late = new Promise<WidgetClient>((r) => (resolve = r));
+    const t = setup({ connect: () => late });
+    const p = t.run();
+    await Promise.resolve();
+    t.ac.abort();
+    const r = await p;
+    resolve({ greeting: '', send: async () => ({ text: '', productsShown: 0 }), close });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(close).toHaveBeenCalled();
+    expect(r.verdict).toBe('Incompleto');
+    expect(t.events.some((e) => e.type === 'notice' && e.text === 'Teste interrompido antes da primeira resposta.')).toBe(true);
+  });
+
+  it('caps the bot text at 4000 chars', async () => {
+    const t = setup({ maxExchanges: 1, send: async () => ({ text: 'a'.repeat(9000), productsShown: 0 }) });
+    await t.run();
+    expect(turns(t.events)[1].content).toHaveLength(4000);
+  });
+
+  it('asks the persona to write English for an English store', async () => {
+    const prompts: string[] = [];
+    const events: RunEvent[] = [];
+    const client: WidgetClient = { greeting: '', send: async () => ({ text: 'Hi', productsShown: 0 }), close: () => {} };
+    const llm: LlmClient = async (req) => {
+      prompts.push(req.messages[0].content);
+      return req.model === 'claude-haiku-5-5' ? '{"infracoes":[]}' : 'hello';
+    };
+    await runRealTest({ persona: 'indeciso', store: REAL_STORES[1], sessionId: 's' }, { llm, emit: (e) => events.push(e), connect: async () => client, signal: new AbortController().signal, maxExchanges: 1 });
+    expect(prompts[0]).toContain("Write your messages in English, because this store's bot answers in English");
+    expect(setupPromptHasNoEnglish()).toBe(true);
+  });
 });
+
+function setupPromptHasNoEnglish() {
+  return !buildRealPersonaPrompt('indeciso', REAL_STORES[0].name, [], REAL_STORES[0].language).includes('Write your messages in English');
+}

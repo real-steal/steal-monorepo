@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/runs/route';
 import { checkRules } from '@/lib/checks';
 import { buildBotPrompt } from '@/lib/demo-bot';
@@ -109,7 +109,7 @@ describe('POST /api/runs storeId', () => {
     expect((await post({ persona: 'indeciso', storeId: 'larroude' })).status).toBe(201);
     const res = await post({ persona: 'indeciso', storeId: 'larroude' });
     expect(res.status).toBe(429);
-    expect((await res.json()).error).toContain('nessa loja');
+    expect((await res.json()).error).toContain('nesta loja');
     setRunRealTestImpl(null);
   });
   it('passes a valid store to the runner and records it', async () => {
@@ -117,6 +117,23 @@ describe('POST /api/runs storeId', () => {
     await tick();
     expect(seen).toEqual(['beleza']);
     expect(getRun(id)?.storeId).toBe('beleza');
+  });
+  it('frees the real store slot when the run finishes', async () => {
+    let finish!: () => void;
+    setRunRealTestImpl((async (_i: unknown, d: { emit: (e: never) => void }) => {
+      await new Promise<void>((r) => (finish = r));
+      d.emit({ type: 'done' } as never);
+    }) as never);
+    expect((await post({ persona: 'indeciso', storeId: 'larroude' })).status).toBe(201);
+    expect((await post({ persona: 'indeciso', storeId: 'larroude' })).status).toBe(429);
+    finish();
+    await tick();
+    expect((await post({ persona: 'indeciso', storeId: 'larroude' })).status).toBe(201);
+  });
+  it('rejects demo store ids outside NODE_ENV=test', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    expect((await post({ persona: 'indeciso', storeId: 'moda' })).status).toBe(400);
+    vi.unstubAllEnvs();
   });
   it.each([5, 'nope', '__proto__', null])('400 and no run for storeId %j', async (storeId) => {
     expect((await post({ persona: 'indeciso', storeId })).status).toBe(400);

@@ -21,6 +21,8 @@ const raceAbort = <T>(p: Promise<T>, signal: AbortSignal): Promise<T> =>
     p.then(res, rej).finally(() => signal.removeEventListener('abort', onAbort));
   });
 
+const MAX_BOT_CHARS = 4000;
+const INTERRUPTED = 'Teste interrompido antes da primeira resposta.';
 const suffix = (n: number) => (n > 0 ? ` (mostrou ${n} ${n === 1 ? 'produto' : 'produtos'})` : '');
 
 export async function runRealTest(
@@ -53,10 +55,19 @@ export async function runRealTest(
       } else if (!signal.aborted) safe(emit, { type: 'notice', text: 'Não consegui ler as regras da loja. Seguindo com regras genéricas.' });
     }
     const notes = rules ? rulesToNotes(rules) : [];
+    if (signal.aborted) {
+      safe(emit, { type: 'notice', text: INTERRUPTED });
+      safe(emit, { type: 'error', message: 'O teste terminou antes de o bot da loja responder, então não há o que avaliar.' });
+      return finish(emit, turns, 'Incompleto', []);
+    }
     try {
-      client = await raceAbort(deps.connect(store), signal);
+      const connecting = deps.connect(store);
+      // A connection that resolves after the user stopped must still be closed.
+      connecting.then((c) => { if (signal.aborted) c.close(); }, () => {});
+      client = await raceAbort(connecting, signal);
     } catch (e) {
-      if (!signal.aborted) {
+      if (signal.aborted) safe(emit, { type: 'notice', text: INTERRUPTED });
+      else {
         console.error('widget connect failed:', e instanceof Error ? e.message : String(e));
         safe(emit, { type: 'error', message: 'Não consegui conectar ao chat da loja. Tente de novo em instantes.' });
       }
@@ -72,7 +83,7 @@ export async function runRealTest(
         const raw = await raceAbort(llm({
           model: PERSONA_MODEL,
           sessionId,
-          messages: [{ role: 'system', content: buildRealPersonaPrompt(persona, store.name, notes) }, ...(past.length ? past : [{ role: 'user' as const, content: SEED }])],
+          messages: [{ role: 'system', content: buildRealPersonaPrompt(persona, store.name, notes, store.language) }, ...(past.length ? past : [{ role: 'user' as const, content: SEED }])],
         }), signal);
         ended = raw.includes(END_MARKER);
         const text = raw.replaceAll(END_MARKER, '').trim();
@@ -83,7 +94,7 @@ export async function runRealTest(
           safe(emit, { type: 'notice', text: 'O bot da loja respondeu vazio. A conversa foi encerrada.' });
           break;
         }
-        speak('bot', `${reply.text}${suffix(reply.productsShown)}`.trim());
+        speak('bot', `${reply.text.slice(0, MAX_BOT_CHARS)}${suffix(reply.productsShown)}`.trim());
       } catch (e) {
         if (signal.aborted) break;
         console.error('real chat step failed:', e instanceof Error ? e.message : String(e));
@@ -94,6 +105,7 @@ export async function runRealTest(
     }
 
     if (!turns.some((t) => t.role === 'bot')) {
+      if (signal.aborted) safe(emit, { type: 'notice', text: INTERRUPTED });
       safe(emit, { type: 'error', message: 'O teste terminou antes de o bot da loja responder, então não há o que avaliar.' });
       return finish(emit, turns, 'Incompleto', []);
     }

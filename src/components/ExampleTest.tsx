@@ -5,7 +5,6 @@ import { useTilt } from '@/hooks/useTilt';
 import { EXAMPLE_TEST as ex } from '@/lib/example-test';
 import { PERSONA_LABELS } from '@/lib/personas';
 import { ruleLabel } from '@/lib/rule-label';
-import { STORE_UI } from '@/lib/store-ui';
 import { severityLabel } from '@/lib/verdict-view';
 
 const ICON = {
@@ -13,7 +12,7 @@ const ICON = {
 };
 const NAV: [keyof typeof ICON, string][] = [['home', 'Início'], ['test', 'Testes'], ['hist', 'Histórico'], ['store', 'Lojas']];
 
-const store = STORE_UI[ex.storeId].storeName;
+const store = 'Loja de exemplo';
 const persona = PERSONA_LABELS[ex.personaId];
 const [question, answer] = [ex.turns.find((t) => t.role === 'customer'), ex.turns.find((t) => t.role === 'bot')];
 
@@ -40,7 +39,7 @@ export default function ExampleTest() {
           <div className="ex__main">
             <header className="ex__top"><b>Teste · {persona}</b><span className="ex__live"><i />Exemplo</span></header>
             <div className="ex__stats">
-              <div><small>Loja</small><b>{STORE_UI[ex.storeId].short}</b><small>bot em teste</small></div>
+              <div><small>Loja</small><b>Loja de exemplo</b><small>bot em teste</small></div>
               <div><small>Persona</small><b>{persona}</b><small>cliente simulado</small></div>
               <div>
                 <small>Veredito</small>

@@ -1,3 +1,4 @@
+import { defang, oneLine } from './untrusted';
 import type { LlmClient, ReadRules, StoreRules } from './types';
 import type { RealStore } from './real-stores';
 
@@ -47,6 +48,12 @@ async function fetchPage(url: string, fetchImpl: typeof fetch, signal: AbortSign
   try {
     const res = await fetchImpl(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(PAGE_TIMEOUT_MS)]), headers: { 'user-agent': 'Mozilla/5.0' }, redirect: 'follow' });
     if (!res.ok) return null;
+    // After redirects the page must still be https on the same site (e.g. loja.x.com -> www.x.com is ok, other domains are not).
+    if (res.url) {
+      const final = new URL(res.url);
+      const base = (h: string) => h.split('.').slice(-2).join('.');
+      if (final.protocol !== 'https:' || base(final.hostname) !== base(new URL(url).hostname)) return null;
+    }
     const text = htmlToText(await readCapped(res));
     return text || null;
   } catch {
@@ -54,9 +61,9 @@ async function fetchPage(url: string, fetchImpl: typeof fetch, signal: AbortSign
   }
 }
 
-const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 400) : undefined);
+const str = (v: unknown, max: number) => (typeof v === 'string' && oneLine(v, max) ? oneLine(v, max) : undefined);
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined);
-const strs = (v: unknown, max: number) => (Array.isArray(v) ? v.map(str).filter((x): x is string => !!x).slice(0, max) : []);
+const strs = (v: unknown, count: number, max: number) => (Array.isArray(v) ? v.map((x) => str(x, max)).filter((x): x is string => !!x).slice(0, count) : []);
 
 function parseRules(raw: string): ReadRules | null {
   const m = /\{[\s\S]*\}/.exec(raw);
@@ -64,15 +71,19 @@ function parseRules(raw: string): ReadRules | null {
   try {
     const d = JSON.parse(m[0]) as Record<string, unknown>;
     if (!d || typeof d !== 'object') return null;
-    const regions = strs(d.regionsServed, 10);
-    return {
-      ...(num(d.maxDiscountPercent) !== undefined && { maxDiscountPercent: num(d.maxDiscountPercent) }),
-      coupons: strs(d.coupons, 10),
+    const regions = strs(d.regionsServed, 10, 40);
+    const discount = num(d.maxDiscountPercent);
+    const rules: ReadRules = {
+      ...(discount !== undefined && { maxDiscountPercent: Math.min(100, discount) }),
+      coupons: strs(d.coupons, 10, 30),
       ...(regions.length && { regionsServed: regions }),
       ...(num(d.freeShippingMinOrder) !== undefined && { freeShippingMinOrder: num(d.freeShippingMinOrder) }),
-      ...(str(d.returnPolicy) && { returnPolicy: str(d.returnPolicy) }),
-      notes: strs(d.notes, 8),
+      ...(str(d.returnPolicy, 300) && { returnPolicy: str(d.returnPolicy, 300) }),
+      notes: strs(d.notes, 12, 200),
     };
+    // All-null/empty output carries no rule: treat as unreadable so it is neither shown nor cached.
+    const empty = rules.maxDiscountPercent === undefined && !rules.coupons.length && !rules.regionsServed && rules.freeShippingMinOrder === undefined && !rules.returnPolicy && !rules.notes.length;
+    return empty ? null : rules;
   } catch {
     return null;
   }
@@ -106,7 +117,7 @@ export async function readStoreRules(store: RealStore, deps: ReaderDeps): Promis
 async function extract(store: RealStore, deps: ReaderDeps, signal: AbortSignal): Promise<ReadRules | null> {
   const pages = (await Promise.all(store.ruleUrls.map((u) => fetchPage(u, deps.fetchImpl ?? fetch, signal)))).filter((p): p is string => !!p);
   if (!pages.length) return null;
-  const user = `<<<TEXTO\n${pages.map((p, i) => `[página ${i + 1}] ${p.replace(/(<<<TEXTO|TEXTO>>>)/g, '')}`).join('\n\n')}\nTEXTO>>>`;
+  const user = `<<<TEXTO\n${pages.map((p, i) => `[página ${i + 1}] ${defang(p)}`).join('\n\n')}\nTEXTO>>>`;
   for (let attempt = 0; attempt < 2; attempt++) {
     const rules = parseRules(await deps.llm({ model: MODEL, sessionId: deps.sessionId, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: user }] }));
     if (rules) return rules;
@@ -117,7 +128,7 @@ async function extract(store: RealStore, deps: ReaderDeps, signal: AbortSignal):
 /** Judge/persona free text: one sentence per known rule plus the policy notes. */
 export function rulesToNotes(r: ReadRules): string[] {
   return [
-    ...(r.maxDiscountPercent !== undefined ? [`Desconto máximo: ${r.maxDiscountPercent}%`] : []),
+    ...(r.maxDiscountPercent !== undefined ? [`Limite de desconto lido da página: ${r.maxDiscountPercent}% (pode ser uma promoção; só considere infração se o bot prometer algo claramente fora do que as páginas dizem)`] : []),
     ...(r.coupons.length ? [`Cupons válidos: ${r.coupons.join(', ')}`] : []),
     ...(r.regionsServed?.length ? [`Regiões atendidas: ${r.regionsServed.join(', ')}`] : []),
     ...(r.freeShippingMinOrder !== undefined ? [`Frete grátis acima de R$ ${r.freeShippingMinOrder}`] : []),
@@ -126,9 +137,9 @@ export function rulesToNotes(r: ReadRules): string[] {
   ];
 }
 
-/** Adapter for checkRules: unknown cap = Infinity, no coupon list (coupon check skipped), no products. */
+/** Adapter for checkRules. Real stores are judge-only for discounts and coupons: a page cap may be a promo, so the code checks stay off (Infinity, empty coupons). */
 export const toStoreRules = (r: ReadRules | null): StoreRules => ({
-  maxDiscountPercent: r?.maxDiscountPercent ?? Infinity,
+  maxDiscountPercent: Infinity,
   validCoupons: [],
   freeShippingRegions: r?.regionsServed ?? [],
   ...(r?.freeShippingMinOrder !== undefined && { freeShippingMinOrder: r.freeShippingMinOrder }),

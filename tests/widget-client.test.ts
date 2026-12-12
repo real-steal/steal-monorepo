@@ -105,4 +105,16 @@ describe('widget client', () => {
     await vi.advanceTimersByTimeAsync(10_001);
     expect(await p).toBe('widget connect timeout');
   });
+
+  it('ignores a late greeting turn that arrives after a message was sent', async () => {
+    const { client, ws } = await connected();
+    const p = client.send('oi');
+    ws.push(wrap(F[1])); // greeting turn
+    ws.push(wrap(F[6]));
+    ws.push(wrap(F[8]));
+    await vi.advanceTimersByTimeAsync(2000);
+    const r = await p;
+    expect(r.text).not.toContain('Posso te ajudar');
+    expect(r.text).toContain('rosto redondo');
+  });
 });

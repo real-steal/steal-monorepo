@@ -32,7 +32,8 @@ describe('postRun', () => {
     expect(JSON.parse(init.body)).toEqual({ ...payload, webhookUrl: 'https://x.dev/h' });
   });
   it('maps 429 to the pt-BR message', async () => {
-    expect(await postRun(reply(429, { error: 'too many active runs' }), payload)).toEqual({ problem: 'Já há 2 testes em andamento. Aguarde um terminar e tente de novo.' });
+    expect(await postRun(reply(429, { error: 'Já há um teste em andamento nesta loja. Aguarde.' }), payload)).toEqual({ problem: 'Já há um teste em andamento nesta loja. Aguarde.' });
+    expect(await postRun(reply(429, {}), payload)).toEqual({ problem: 'Já há 2 testes em andamento. Aguarde um terminar e tente de novo.' });
   });
   it('keeps the webhook detail on 400', async () => {
     expect(await postRun(reply(400, { error: 'URL do webhook muito longa' }), payload)).toEqual({ problem: 'URL do webhook muito longa' });

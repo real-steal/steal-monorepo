@@ -111,6 +111,8 @@ export function connectWidget(opts: ConnectOptions): Promise<WidgetClient> {
       }
       const p = pending;
       if (!p || (m.type !== 'stream' && m.type !== 'turn')) return;
+      // A late greeting `turn` (same text as the init greeting, not a streamed reply) is not the answer to this message.
+      if (m.type === 'turn' && !m.streamed && p.parts.size === 0 && greeting && Array.isArray(m.blocks) && m.blocks.length > 0 && m.blocks.every((b) => asObj(b).type === 'text' && asObj(b).content === greeting)) return;
       const blocks = Array.isArray(m.blocks) ? m.blocks.map(asObj) : [];
       blocks.forEach((b, i) => {
         if (b.type === 'text' && typeof b.content === 'string') {

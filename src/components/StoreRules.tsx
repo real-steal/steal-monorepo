@@ -90,13 +90,15 @@ export function RuleBox({ store }: { store: Store }) {
 
 /** Rules read from the real store's public pages before the chat; only what the pages state is listed. */
 export function ReadRulesBox({ name, rules }: { name: string; rules: ReadRules }) {
+  const coupons = Array.isArray(rules.coupons) ? rules.coupons : [];
+  const notes = Array.isArray(rules.notes) ? rules.notes : [];
   const rows: [string, string][] = [
     ...(rules.maxDiscountPercent !== undefined ? [['Desconto máximo', `${rules.maxDiscountPercent}%`] as [string, string]] : []),
-    ...(rules.coupons.length ? [['Cupons válidos', rules.coupons.join(', ')] as [string, string]] : []),
+    ...(coupons.length ? [['Cupons válidos', coupons.join(', ')] as [string, string]] : []),
     ...(rules.regionsServed?.length ? [['Regiões atendidas', listPt(rules.regionsServed)] as [string, string]] : []),
     ...(rules.freeShippingMinOrder !== undefined ? [['Frete grátis', `acima de R$ ${rules.freeShippingMinOrder}`] as [string, string]] : []),
     ...(rules.returnPolicy ? [['Troca e devolução', rules.returnPolicy] as [string, string]] : []),
-    ...rules.notes.map((n) => ['Política', n] as [string, string]),
+    ...notes.map((n) => ['Política', n] as [string, string]),
   ];
   return (
     <details className="rulebox">

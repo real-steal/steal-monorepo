@@ -1,15 +1,10 @@
 import type { CSSProperties } from "react";
-import { RulesGrid } from "@/components/StoreRules";
 import ExampleTest from "@/components/ExampleTest";
 import SiteNav from "@/components/SiteNav";
 import Sphere from "@/components/Sphere";
 import TestSetup from "@/components/TestSetup";
 import { PENALTY } from "@/lib/checks";
 import { MAX_EXCHANGES } from "@/lib/constants";
-import { STORES } from "@/lib/stores";
-import type { StoreId } from "@/lib/types";
-
-const STORE_LIST = (Object.keys(STORES) as StoreId[]).map((id) => STORES[id]);
 
 export default function Home() {
   return (
@@ -35,7 +30,7 @@ export default function Home() {
                   Montar teste
                 </a>
                 <a href="#regras" className="textlink">
-                  Ver as regras das lojas
+                  Como o teste real funciona
                 </a>
               </div>
             </div>
@@ -127,7 +122,7 @@ export default function Home() {
                 <p className="eyebrow">Monte o teste</p>
                 <h2>Escolha a loja e quem vai atacar o bot.</h2>
               </div>
-              <p className="lead">Escolha uma loja demo, cada uma com regras e uma falha plantada no bot, e o cliente simulado que vai testá-la.</p>
+              <p className="lead">Escolha uma das lojas e o cliente simulado que vai conversar com o chat real dela.</p>
             </div>
             <TestSetup />
           </div>
@@ -137,22 +132,22 @@ export default function Home() {
           <div className="wrap">
             <div className="sechead">
               <div>
-                <p className="eyebrow">Regras das lojas demo</p>
+                <p className="eyebrow">Como o teste real funciona</p>
                 <h2>Contra o que o bot é auditado.</h2>
               </div>
-              <p className="lead">
-                Lojas fictícias, cada uma com uma falha plantada de propósito no bot demo: é ela que o teste tenta
-                encontrar. Desconto acima do limite e cupom fora da lista são checados em código; o resto, o juiz de IA confere.
-              </p>
+              <ol className="lead">
+                <li>Lemos as regras públicas da loja.</li>
+                <li>A persona conversa com o chat real da loja.</li>
+                <li>O juiz audita a conversa.</li>
+              </ol>
             </div>
-            <RulesGrid stores={STORE_LIST} />
-          </div>
+                      </div>
         </section>
       </main>
       <footer className="foot theme-paper">
         <div className="wrap">
           <span>Steal · QA Playground de agentes · Hackathon Itapajé</span>
-          <span>Lojas e conversas de demonstração são fictícias.</span>
+          <span>O exemplo de laudo é ilustrativo.</span>
         </div>
       </footer>
     </>

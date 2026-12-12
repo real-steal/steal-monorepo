@@ -14,6 +14,7 @@ export const planStart = ({ runParam, attempt }: { runParam?: string; attempt: n
 export const effectiveRun = (runParam: string | undefined, search: string): string | undefined => runParam || new URLSearchParams(search).get('run') || undefined;
 
 export function startErrorMessage(status: number, body: { error?: unknown }): string {
+  if (status === 429 && typeof body.error === 'string' && body.error) return body.error;
   const detail = status === 400 && typeof body.error === 'string' && /webhook/i.test(body.error) ? body.error : undefined;
   return detail ?? START_ERRORS[status] ?? GENERIC;
 }

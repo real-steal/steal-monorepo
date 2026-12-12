@@ -10,13 +10,13 @@ const MAX_ACTIVE = 2;
 const TTL_MS = 3_600_000;
 
 export class TooManyRunsError extends Error {
-  constructor(message = 'too many active runs') {
+  constructor(message = 'Já há 2 testes em andamento. Aguarde um terminar.') {
     super(message);
   }
 }
 export class StoreBusyError extends TooManyRunsError {
   constructor() {
-    super('Já há um teste em andamento nessa loja. Aguarde ele terminar ou pare e avalie.');
+    super('Já há um teste em andamento nesta loja. Aguarde ele terminar ou use "Parar e avaliar".');
   }
 }
 

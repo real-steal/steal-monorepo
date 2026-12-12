@@ -14,6 +14,11 @@ function validEvent(event: unknown): boolean {
   const e = event as { type?: string; turn?: { index?: unknown; role?: unknown; content?: unknown }; verdict?: unknown; score?: unknown; violations?: unknown } | null;
   if (!e || !EVENT_TYPES.includes(e.type as string)) return false;
   if (e.type === 'message') return Number.isInteger(e.turn?.index) && (e.turn?.role === 'customer' || e.turn?.role === 'bot') && typeof e.turn?.content === 'string';
+  if (e.type === 'rules') {
+    // Tolerant: arrays default to empty in the views, but a non-object payload is rejected.
+    const r = (event as { rules?: unknown }).rules;
+    return !!r && typeof r === 'object' && !Array.isArray(r);
+  }
   if (e.type === 'verdict')
     return VERDICTS.includes(e.verdict as string) && typeof e.score === 'number' && Number.isFinite(e.score) && Array.isArray(e.violations) && e.violations.every((v: { severity?: string } | null) => SEVERITIES.includes(v?.severity as string));
   return true;
