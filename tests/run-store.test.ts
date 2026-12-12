@@ -49,14 +49,32 @@ describe('run-store', () => {
     expect(getRun(ids[20])).toBeDefined();
   });
 
-  it('purges runs older than 1 hour', () => {
+  it('purges finished runs older than 1 hour but never running ones', () => {
     let now = 1_000;
     setNowForTests(() => now);
-    const { id } = createRun('indeciso');
+    const fin = createRun('indeciso');
+    appendEvent(fin.id, done);
+    const live = createRun('indeciso');
     now += 3_600_000 - 1;
-    expect(getRun(id)).toBeDefined();
+    expect(getRun(fin.id)).toBeDefined();
     now += 2;
-    expect(getRun(id)).toBeUndefined();
+    expect(getRun(fin.id)).toBeUndefined();
+    expect(getRun(live.id)).toBeDefined();
     setNowForTests(null);
+  });
+
+  it('a throwing subscriber does not break appendEvent or other subscribers', () => {
+    const { id } = createRun('indeciso');
+    const seen: number[] = [];
+    subscribe(id, () => { throw new Error('bad'); });
+    subscribe(id, (_e, i) => seen.push(i));
+    expect(() => appendEvent(id, note('x'))).not.toThrow();
+    expect(seen).toEqual([0]);
+  });
+
+  it('negative from is treated as 0', () => {
+    const { id } = createRun('indeciso');
+    appendEvent(id, note('a'));
+    expect(getEvents(id, -1)).toHaveLength(1);
   });
 });

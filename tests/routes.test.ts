@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as getRunRoute } from '@/app/api/runs/[id]/route';
 import { GET as getEventsRoute } from '@/app/api/runs/[id]/events/route';
 import { POST } from '@/app/api/runs/route';
@@ -31,11 +31,11 @@ afterEach(() => setRunTestImpl(null));
 
 describe('POST /api/runs', () => {
   it('400 on invalid persona, creates nothing', async () => {
-    const res = await post({ persona: 'nope' });
-    expect(res.status).toBe(400);
-    gate = new Promise(() => {});
+    gate = new Promise(() => {}); // a wrongly created run would stay running and hold a slot
+    expect((await post({ persona: 'nope' })).status).toBe(400);
     expect((await post({ persona: 'indeciso' })).status).toBe(201);
     expect((await post({ persona: 'indeciso' })).status).toBe(201);
+    expect((await post({ persona: 'indeciso' })).status).toBe(429);
   });
 
   it('400 on invalid JSON and non-string webhookUrl', async () => {
@@ -54,22 +54,44 @@ describe('POST /api/runs', () => {
   });
 
   it('500 and no run when key missing', async () => {
+    gate = new Promise(() => {});
     delete process.env.OPENCODE_API_KEY;
     const res = await post({ persona: 'indeciso' });
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: 'server misconfigured' });
     process.env.OPENCODE_API_KEY = SENTINEL;
-    gate = new Promise(() => {});
-    await post({ persona: 'indeciso' });
-    await post({ persona: 'indeciso' });
-    expect((await post({ persona: 'indeciso' })).status).toBe(429); // exactly 2 exist, so the failed one created none
+    expect((await post({ persona: 'indeciso' })).status).toBe(201);
+    expect((await post({ persona: 'indeciso' })).status).toBe(201);
+    expect((await post({ persona: 'indeciso' })).status).toBe(429);
   });
 
-  it('error event then done when the runner rejects', async () => {
+  it('error event then done when the runner rejects, without upstream text', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     setRunTestImpl((async () => { throw new Error('boom'); }) as never);
     const { id } = await (await post({ persona: 'indeciso' })).json();
     await tick();
-    expect(getRun(id)?.events.map((e) => e.type)).toEqual(['error', 'done']);
+    const evs = getRun(id)!.events;
+    expect(evs.map((e) => e.type)).toEqual(['error', 'done']);
+    expect(JSON.stringify(evs)).not.toContain('boom');
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it('appends done when the runner resolves without it, freeing the slot', async () => {
+    setRunTestImpl((async () => {}) as never);
+    const { id } = await (await post({ persona: 'indeciso' })).json();
+    await tick();
+    expect(getRun(id)?.events.map((e) => e.type)).toEqual(['done']);
+    expect(getRun(id)?.status).toBe('done');
+  });
+
+  it('no second error/done when the runner emits done then throws', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    setRunTestImpl((async (_i: unknown, d: { emit: (e: RunEvent) => void }) => { d.emit({ type: 'done' }); throw new Error('late'); }) as never);
+    const { id } = await (await post({ persona: 'indeciso' })).json();
+    await tick();
+    expect(getRun(id)?.events.map((e) => e.type)).toEqual(['done']);
+    spy.mockRestore();
   });
 });
 

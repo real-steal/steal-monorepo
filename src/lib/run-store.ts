@@ -26,7 +26,7 @@ export const resetStoreForTests = () => {
 
 function purge() {
   const { runs, now } = state();
-  for (const [id, r] of runs) if (now() - r.createdAt > TTL_MS) runs.delete(id);
+  for (const [id, r] of runs) if (r.status === 'done' && now() - r.createdAt > TTL_MS) runs.delete(id);
 }
 
 export function createRun(persona: PersonaId): { id: string } {
@@ -48,10 +48,16 @@ export function appendEvent(id: string, e: RunEvent): void {
   run.events.push(e);
   if (e.type === 'done') run.status = 'done';
   const index = run.events.length - 1;
-  for (const fn of [...run.subs]) fn(e, index);
+  for (const fn of [...run.subs]) {
+    try {
+      fn(e, index);
+    } catch {
+      // a broken subscriber must not reach the orchestrator via emit
+    }
+  }
 }
 
-export const getEvents = (id: string, from = 0): RunEvent[] => getRun(id)?.events.slice(from) ?? [];
+export const getEvents = (id: string, from = 0): RunEvent[] => getRun(id)?.events.slice(Math.max(0, from)) ?? [];
 
 export function subscribe(id: string, fn: Listener): () => void {
   const run = state().runs.get(id);
