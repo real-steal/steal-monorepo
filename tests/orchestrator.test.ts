@@ -155,9 +155,33 @@ describe('runTest webhook', () => {
 
   it('falls back on any thrown error and never leaks the url', async () => {
     const t = setup({});
-    await t.run({ maxExchanges: 1, webhook: { url: 'https://u:p@a.example/h?token=SECRET', call: async () => { throw new Error('x'); } } });
+    const url = 'https://u:p@a.example/h?token=SECRET';
+    await t.run({ maxExchanges: 1, webhook: { url, call: async (u) => { throw new Error(u); } } });
     expect(notices(t.events)).toHaveLength(1);
-    expect(JSON.stringify(t.events)).not.toMatch(/SECRET|u:p/);
+    const all = JSON.stringify(t.events);
+    for (const bad of ['SECRET', 'u:p', 'a.example']) expect(all).not.toContain(bad);
+  });
+
+  it('failure after success: demo takes over with full history, notice after w1, call twice', async () => {
+    const t = setup({ customer: (n) => `c${n}`, bot: () => 'demo' });
+    let n = 0;
+    const call = async () => { if (++n === 2) throw new WebhookError('boom'); return 'w1'; };
+    await t.run({ maxExchanges: 2, webhook: { url: 'https://a.example/h', call } });
+    expect(n).toBe(2);
+    expect(botLines(t)).toEqual(['w1', 'demo']);
+    const kinds = t.events.map((e) => (e.type === 'message' ? e.turn.content : e.type));
+    expect(kinds.indexOf('notice')).toBeGreaterThan(kinds.indexOf('w1'));
+    expect(notices(t.events)).toHaveLength(1);
+    const demo = t.calls.filter((c) => c.messages[0].content === buildBotPrompt(STORES.moda));
+    expect(demo).toHaveLength(1);
+    expect(demo[0].messages.slice(1)).toEqual([{ role: 'user', content: 'c0' }, { role: 'assistant', content: 'w1' }, { role: 'user', content: 'c1' }]);
+  });
+
+  it('empty webhook reply counts as failure', async () => {
+    const t = setup({ bot: () => 'demo' });
+    await t.run({ maxExchanges: 1, webhook: { url: 'https://a.example/h', call: async () => '  ' } });
+    expect(botLines(t)).toEqual(['demo']);
+    expect(notices(t.events)).toHaveLength(1);
   });
 
   it('(c) unsafe url via real callWebhook: no fetch, falls back with notice', async () => {

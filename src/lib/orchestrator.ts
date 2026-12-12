@@ -52,7 +52,9 @@ export async function runTest(
       let reply: string | undefined;
       if (webhook) {
         try {
-          reply = (await webhook.call(webhook.url, history(turns, 'bot'))).trim();
+          const r = (await webhook.call(webhook.url, history(turns, 'bot'))).trim();
+          if (!r) throw new Error('empty webhook reply');
+          reply = r;
         } catch {
           // Never include the error or URL: they may carry credentials.
           webhook = undefined;

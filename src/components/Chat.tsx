@@ -79,7 +79,11 @@ export default function Chat() {
         if (typeof body.id !== 'string') throw new Error('bad response');
         history.replaceState(null, '', `?run=${encodeURIComponent(body.id)}`);
         setRunId(body.id);
-      } else setStartError(START_ERRORS[res.status] ?? 'Não foi possível iniciar o teste.');
+      } else {
+        const body: { error?: unknown } = await res.json().catch(() => ({}));
+        const detail = res.status === 400 && typeof body.error === 'string' && /webhook/i.test(body.error) ? body.error : undefined;
+        setStartError(detail ?? START_ERRORS[res.status] ?? 'Não foi possível iniciar o teste.');
+      }
     } catch {
       setStartError('Não foi possível iniciar o teste.');
     } finally {
