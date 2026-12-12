@@ -25,7 +25,10 @@ export default function Chat() {
   const [replayEvents, setReplayEvents] = useState<RunEvent[] | null>(null); // null = no replay shown
   const [replaying, setReplaying] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const [replayDone, setReplayDone] = useState(false);
   const events = replayEvents ?? liveEvents;
+
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   // Reload: reopen the run from ?run=<id> and learn its persona/store from the snapshot.
   useEffect(() => {
@@ -52,7 +55,7 @@ export default function Chat() {
   const verdict = events.find((e) => e.type === 'verdict');
   const busy = starting || status === 'running' || replaying;
   const statusText =
-    replayEvents ? 'Replay (execução gravada)'
+    replayEvents ? (replayDone ? 'Replay concluído' : 'Replay (execução gravada)')
     : status === 'idle' ? 'Aguardando'
     : status === 'running' ? 'Em andamento'
     : status === 'error' ? 'Erro'
@@ -88,9 +91,16 @@ export default function Chat() {
       abortRef.current?.abort();
       return;
     }
-    const file = parseReplay(recorded);
+    let file;
+    try {
+      file = parseReplay(recorded);
+    } catch {
+      setStartError('Não foi possível abrir o replay.');
+      return;
+    }
     const ctl = new AbortController();
     abortRef.current = ctl;
+    setReplayDone(false);
     setPersona(file.persona);
     setStoreId(file.storeId);
     setStartError(null);
@@ -98,6 +108,7 @@ export default function Chat() {
     setReplaying(true);
     await playReplay(file.events, (e) => setReplayEvents((prev) => [...(prev ?? []), e]), { signal: ctl.signal });
     setReplaying(false);
+    setReplayDone(true);
   }
 
   return (

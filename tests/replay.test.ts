@@ -53,6 +53,17 @@ describe('playReplay', () => {
     expect(out).toHaveLength(2);
   });
 
+  it('abort during the default wait returns promptly', async () => {
+    const ctl = new AbortController();
+    const out: RunEvent[] = [];
+    const t0 = Date.now();
+    const p = playReplay(evs, (e) => out.push(e), { speed: 0.001, signal: ctl.signal }); // 700000 ms wait before 1st message
+    setTimeout(() => ctl.abort(), 20);
+    await p;
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect(out).toEqual([evs[0]]);
+  });
+
   it('abort during a wait emits nothing more', async () => {
     const ctl = new AbortController();
     const out: RunEvent[] = [];
@@ -74,5 +85,8 @@ describe('parseReplay', () => {
     ['events not array', { ...valid, events: {} }],
     ['unknown event type', { ...valid, events: [{ type: 'zzz' }] }],
     ['not an object', null],
+    ['persona constructor', { ...valid, persona: 'constructor' }],
+    ['persona toString', { ...valid, persona: 'toString' }],
+    ['storeId __proto__', JSON.parse('{"version":1,"persona":"cacador","storeId":"__proto__","recordedAt":"x","events":[]}')],
   ])('rejects bad %s', (_n, data) => expect(() => parseReplay(data)).toThrow(/replay/i));
 });
