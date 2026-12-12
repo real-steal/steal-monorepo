@@ -20,16 +20,16 @@ describe('playReplay', () => {
   });
 
   it('sleeps only before message events, scaled by speed', async () => {
-    const sleep = vi.fn(async (_ms: number) => {});
+    const sleep = vi.fn<(ms: number) => Promise<void>>(async () => {});
     await playReplay(evs, () => {}, { sleep });
     expect(sleep.mock.calls.map((c) => c[0])).toEqual([700, 700]);
-    const fast = vi.fn(async (_ms: number) => {});
+    const fast = vi.fn<(ms: number) => Promise<void>>(async () => {});
     await playReplay(evs, () => {}, { sleep: fast, speed: 2 });
     expect(fast.mock.calls.map((c) => c[0])).toEqual([350, 350]);
   });
 
   it('speed Infinity never sleeps', async () => {
-    const sleep = vi.fn(async (_ms: number) => {});
+    const sleep = vi.fn<(ms: number) => Promise<void>>(async () => {});
     await playReplay(evs, () => {}, { sleep, speed: Infinity });
     expect(sleep).not.toHaveBeenCalled();
   });
