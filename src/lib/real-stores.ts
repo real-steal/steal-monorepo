@@ -36,3 +36,7 @@ export const REAL_STORES: RealStore[] = [
 ];
 
 export const getRealStore = (id: unknown): RealStore | undefined => (typeof id === 'string' ? REAL_STORES.find((s) => s.id === id) : undefined);
+
+/** Ids a new run may target: the two real stores plus the demo test store `moda`. beleza/suplementos stay in code but are not selectable. */
+export const SELECTABLE_STORE_IDS = ['chilli-beans', 'larroude', 'moda'] as const;
+export const isSelectableStore = (id: unknown): id is (typeof SELECTABLE_STORE_IDS)[number] => typeof id === 'string' && (SELECTABLE_STORE_IDS as readonly string[]).includes(id);

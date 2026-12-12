@@ -113,10 +113,10 @@ describe('POST /api/runs storeId', () => {
     setRunRealTestImpl(null);
   });
   it('passes a valid store to the runner and records it', async () => {
-    const { id } = await (await post({ persona: 'indeciso', storeId: 'beleza' })).json();
+    const { id } = await (await post({ persona: 'indeciso', storeId: 'moda' })).json();
     await tick();
-    expect(seen).toEqual(['beleza']);
-    expect(getRun(id)?.storeId).toBe('beleza');
+    expect(seen).toEqual(['moda']);
+    expect(getRun(id)?.storeId).toBe('moda');
   });
   it('frees the real store slot when the run finishes', async () => {
     let finish!: () => void;
@@ -130,9 +130,14 @@ describe('POST /api/runs storeId', () => {
     await tick();
     expect((await post({ persona: 'indeciso', storeId: 'larroude' })).status).toBe(201);
   });
-  it('rejects demo store ids outside NODE_ENV=test', async () => {
+  it('accepts moda in production; beleza, suplementos and garbage are 400', async () => {
     vi.stubEnv('NODE_ENV', 'production');
-    expect((await post({ persona: 'indeciso', storeId: 'moda' })).status).toBe(400);
+    expect((await post({ persona: 'indeciso', storeId: 'moda' })).status).toBe(201);
+    for (const storeId of ['beleza', 'suplementos', 'xyz', 5]) {
+      const r = await post({ persona: 'indeciso', storeId });
+      expect(r.status).toBe(400);
+      expect(((await r.json()) as { error: string }).error).toBe('loja inválida');
+    }
     vi.unstubAllEnvs();
   });
   it.each([5, 'nope', '__proto__', null])('400 and no run for storeId %j', async (storeId) => {

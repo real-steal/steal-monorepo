@@ -48,7 +48,8 @@ function Run({ storeId, personaId, runId, attempt, take, onRestart }: Props & { 
     </button>
   );
   const [stopping, setStopping] = useState(false);
-  const running = run.status === 'running' && !!run.runId && !run.events.some((e) => e.type === 'verdict');
+  // The demo orchestrator (moda) does not honour the abort signal, so stopping is offered for real stores only.
+  const running = storeId !== 'moda' && run.status === 'running' && !!run.runId && !run.events.some((e) => e.type === 'verdict');
   const stop = (
     <button
       type="button"

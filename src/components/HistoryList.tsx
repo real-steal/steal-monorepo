@@ -95,7 +95,7 @@ export default function HistoryList() {
   const opener = useRef<HTMLElement | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [jobs, setJobs] = useState<ImportJob[]>([]);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   const busy = jobs.some((j) => j.phase === 'run' || j.phase === 'wait');
   useEffect(() => {
     if (!busy) return;

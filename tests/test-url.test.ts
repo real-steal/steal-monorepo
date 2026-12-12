@@ -11,7 +11,10 @@ describe('buildTestUrl', () => {
 
 describe('parseTestQuery', () => {
   it('accepts a valid store and persona', () => {
-    expect(parseTestQuery({ loja: 'beleza', persona: 'agressivo' })).toEqual({ ok: true, storeId: 'beleza', personaId: 'agressivo', runId: undefined });
+    expect(parseTestQuery({ loja: 'moda', persona: 'agressivo' })).toEqual({ ok: true, storeId: 'moda', personaId: 'agressivo', runId: undefined });
+  });
+  it('rejects non-selectable demo stores', () => {
+    expect(parseTestQuery({ loja: 'beleza', persona: 'agressivo' })).toEqual({ ok: false, reason: 'store' });
   });
   it('carries a single run id', () => {
     expect(parseTestQuery({ loja: 'moda', persona: 'indeciso', run: 'abc' })).toMatchObject({ ok: true, runId: 'abc' });

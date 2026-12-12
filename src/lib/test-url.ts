@@ -1,5 +1,5 @@
 import { PERSONA_LABELS } from '@/lib/personas';
-import { getRealStore } from '@/lib/real-stores';
+import { getRealStore, isSelectableStore } from '@/lib/real-stores';
 import { getStore } from '@/lib/stores';
 import type { PersonaId, AnyStoreId } from '@/lib/types';
 
@@ -12,7 +12,7 @@ const one = (v: string | string[] | undefined): string | undefined => (typeof v 
 
 export function parseTestQuery(q: Query): TestQuery {
   const loja = one(q.loja) ?? '';
-  const store = getRealStore(loja) ?? getStore(loja);
+  const store = isSelectableStore(loja) ? (getRealStore(loja) ?? getStore(loja)) : undefined;
   if (!store) return { ok: false, reason: 'store' };
   const persona = one(q.persona);
   if (persona === undefined || !Object.hasOwn(PERSONA_LABELS, persona)) return { ok: false, reason: 'persona' };

@@ -17,14 +17,16 @@ const IDS = Object.keys(STORES) as StoreId[];
 
 describe('TestSetup', () => {
   const html = renderToStaticMarkup(createElement(TestSetup));
-  it('offers only the 2 real stores as radios, none selected', () => {
-    expect(html.match(/name="loja"/g)).toHaveLength(2);
+  it('offers the 2 real stores plus the test store as radios, none selected', () => {
+    expect(html.match(/name="loja"/g)).toHaveLength(3);
     for (const s of REAL_STORES) {
       expect(html).toContain(`value="${s.id}"`);
       expect(html).toContain(s.name);
     }
     expect(html).not.toMatch(/name="loja"[^>]*checked/);
-    expect(html).not.toContain('Loja demo');
+    expect(html).toContain('Loja de testes');
+    expect(html).toContain('value="moda"');
+    expect(html).not.toContain('value="beleza"');
     expect(html).toContain('Conversa real com o bot da loja em produção');
   });
   it('offers the 3 personas as radios, none selected, with a disabled submit asking for the store first', () => {

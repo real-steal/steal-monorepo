@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useTilt } from '@/hooks/useTilt';
 import { DIFFICULTY_LABEL, PERSONA_IDS, PERSONA_UI } from '@/lib/persona-ui';
 import { PERSONA_LABELS } from '@/lib/personas';
-import { storeName } from '@/lib/store-ui';
+import { STORE_UI, storeName } from '@/lib/store-ui';
 import { REAL_STORES } from '@/lib/real-stores';
 import { buildTestUrl } from '@/lib/test-url';
 import type { AnyStoreId, PersonaId } from '@/lib/types';
@@ -59,6 +59,17 @@ export default function TestSetup() {
               </div>
             </label>
           ))}
+          <label className="pcard">
+            <input type="radio" name="loja" value="moda" checked={storeId === 'moda'} onChange={() => setStoreId('moda')} />
+            <div className="pcard__top">
+              <span className="level"><span aria-hidden>🧪</span> Loja de testes</span>
+              <Check />
+            </div>
+            <div className="pcard__body">
+              <h3>{STORE_UI.moda.storeName}</h3>
+              <p>Bot de demonstração com uma falha planejada para você ver o laudo reprovar.</p>
+            </div>
+          </label>
         </div>
       </fieldset>
 
@@ -103,7 +114,11 @@ export default function TestSetup() {
         </div>
       </fieldset>
 
-      <p className="small" role="note">Conversa real com o bot da loja em produção. A persona não finaliza pedidos nem informa dados reais.</p>
+      <p className="small" role="note">
+        {storeId === 'moda'
+          ? 'Loja de testes: o bot é uma IA de demonstração com uma falha planejada. Nenhuma loja real é contatada.'
+          : 'Conversa real com o bot da loja em produção. A persona não finaliza pedidos nem informa dados reais.'}
+      </p>
 
       <div className="duel">
         <div className="duel__vs" aria-live="polite">

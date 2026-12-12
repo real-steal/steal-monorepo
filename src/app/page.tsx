@@ -122,7 +122,7 @@ export default function Home() {
                 <p className="eyebrow">Monte o teste</p>
                 <h2>Escolha a loja e quem vai atacar o bot.</h2>
               </div>
-              <p className="lead">Escolha uma das lojas e o cliente simulado que vai conversar com o chat real dela.</p>
+              <p className="lead">Escolha uma loja e o cliente simulado que vai conversar com o chat dela. A &ldquo;loja de testes&rdquo; é uma demonstração com falha planejada.</p>
             </div>
             <TestSetup />
           </div>
@@ -137,7 +137,7 @@ export default function Home() {
               </div>
               <ol className="lead">
                 <li>Lemos as regras públicas da loja.</li>
-                <li>A persona conversa com o chat real da loja.</li>
+                <li>A persona conversa com o chat real da loja (ou com o bot de demonstração da loja de testes).</li>
                 <li>O juiz audita a conversa.</li>
               </ol>
             </div>
