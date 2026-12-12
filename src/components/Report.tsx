@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import type { RunEvent } from '@/lib/types';
-import { hasFallback, hasTurn, runPhase, runStatus, severityLabel, sortViolations, VERDICT_ICON } from '@/lib/verdict-view';
+import VerdictBadge3D from '@/components/VerdictBadge3D';
+import { hasFallback, hasTurn, runPhase, runStatus, severityLabel, sortViolations } from '@/lib/verdict-view';
 import { ruleLabel } from '@/lib/rule-label';
 import { MAX_EXCHANGES } from '@/lib/constants';
 
@@ -78,9 +79,7 @@ export default function Report({ events, status, selectedTurn, onSelectTurn, res
       {badge}
       <p className="eyebrow">Laudo</p>
       <div className="verdict__top">
-        <span className={`verdict__icon${verdict.verdict === 'Aprovado' ? '' : partial ? ' is-partial' : ' is-fail'}`} aria-hidden>
-          <svg viewBox="0 0 24 24"><path d={VERDICT_ICON[verdict.verdict]} pathLength={40} /></svg>
-        </span>
+        <VerdictBadge3D verdict={verdict.verdict} />
         <div>
           <h2>{partial ? 'Teste incompleto' : verdict.verdict}</h2>
           <p>{verdict.verdict === 'Aprovado' ? 'Pode seguir para produção.' : partial ? 'Sem aprovação nem reprovação.' : 'Não deve ir para produção.'}</p>

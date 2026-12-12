@@ -30,7 +30,7 @@ describe('Report', () => {
   });
   it('renders a violation without a turn as non-clickable', () => {
     const html = render([verdict('Reprovado', [{ ...viol(0), turn: undefined as unknown as number }])]);
-    expect(html).not.toContain('<button');
+    expect(html.replace(/<button[^>]*aria-label="Girar o selo do veredito"/g, '')).not.toContain('<button');
     expect(html).toContain('Turno não informado');
   });
   it('shows Incompleto without score, keeping the violations and a way to build another test', () => {

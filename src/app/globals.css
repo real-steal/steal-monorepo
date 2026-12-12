@@ -680,3 +680,34 @@ main:focus-visible { box-shadow: none; outline: none; }
 .hcase__head { display: flex; align-items: center; gap: var(--space-3); }
 .srcicon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
 @media (forced-colors: active) { .srcicon { border: 1px solid CanvasText; } }
+
+/* 3D verdict badge: pure CSS 3D, transform/opacity only */
+.vb3d-wrap { flex: none; display: inline-block; width: var(--vb-size, 56px); height: var(--vb-size, 56px); }
+.vb3d { --rx: 0deg; --ry: 0deg; --hx: 50%; --hy: 50%; --tilt: 0; --vb-bg: var(--ink); --vb-fg: var(--lime); position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: grab; perspective: 420px; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.vb3d--fail { --vb-bg: var(--danger); --vb-fg: var(--white); }
+.vb3d--partial { --vb-bg: var(--surface-2); --vb-fg: var(--text); }
+.vb3d.is-drag { cursor: grabbing; }
+.vb3d__sway, .vb3d__flip, .vb3d__stage { position: absolute; inset: 0; display: block; transform-style: preserve-3d; }
+.vb3d__sway { animation: vb3d-sway 4.5s ease-in-out infinite alternate; }
+.vb3d.is-drag .vb3d__sway, .vb3d.is-off .vb3d__sway { animation-play-state: paused; }
+.vb3d__flip.is-flip { animation: vb3d-flip 700ms var(--ease-out) 1; }
+.vb3d__stage { transform: rotateX(var(--rx)) rotateY(var(--ry)); }
+.vb3d__layer, .vb3d__face { position: absolute; inset: 0; border-radius: 50%; }
+.vb3d__layer { background: color-mix(in srgb, var(--vb-bg) 62%, #000); }
+.vb3d__face { display: grid; place-items: center; background: var(--vb-bg); backface-visibility: hidden; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vb-bg) 70%, #000); }
+.vb3d__face--back { background: var(--vb-bg); box-shadow: inset 0 0 0 3px var(--lime); }
+.vb3d__face svg, .vb3d__flat svg { width: 50%; height: 50%; fill: none; stroke: var(--vb-fg); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.vb3d__shine { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at var(--hx) var(--hy), rgb(255 255 255 / 0.38), transparent 55%); pointer-events: none; }
+.vb3d__shadow { position: absolute; left: 12%; right: 12%; bottom: -8px; height: 8px; border-radius: 50%; background: #000; opacity: calc(0.28 - var(--tilt) * 0.14); transform: scaleX(calc(1 - var(--tilt) * 0.25)); filter: blur(3px); pointer-events: none; }
+.vb3d__flat { display: none; position: absolute; inset: 0; place-items: center; border-radius: 50%; border: 2px solid currentColor; }
+@keyframes vb3d-sway { from { transform: rotateY(-12deg); } to { transform: rotateY(12deg); } }
+@keyframes vb3d-flip { from { transform: rotateY(0); } to { transform: rotateY(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .vb3d__sway { animation: none; }
+  .vb3d__flip.is-flip { animation: none; }
+}
+@media (forced-colors: active) {
+  .vb3d__sway, .vb3d__shadow { display: none; }
+  .vb3d__flat { display: grid; background: Canvas; color: CanvasText; }
+  .vb3d__flat svg { stroke: CanvasText; }
+}
