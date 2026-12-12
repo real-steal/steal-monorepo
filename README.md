@@ -46,7 +46,7 @@ OPENCODE_API_KEY=
 - The browser follows a run over SSE (`/api/runs/[id]/events`) and can reconnect with `?run=`.
 - The orchestrator alternates persona and bot turns (max 8 exchanges).
 - The judge combines code checks (discount, coupon) with an LLM judge; score starts at 100 and drops by severity.
-- The bot is a built-in demo bot or a customer webhook, called through an SSRF guard (public https/http hosts only, resolved IP checked).
+- The bot is a built-in demo bot or a customer webhook, called through an SSRF guard (public https hosts only, resolved IP checked, no redirects).
 - Reserve model retry on LLM failure; a second failure ends the run as Incompleto.
 
 ## Known limits
