@@ -21,6 +21,8 @@ type Props = {
   analysisOpen?: boolean;
   /** Id of the analysis element; override when two reports share a page. */
   analysisId?: string;
+  /** Violation (index in the sorted list) shown open at first; used by the static landing example. */
+  initialSelected?: number;
 };
 
 function FallbackBadge() {
@@ -35,8 +37,8 @@ function FallbackBadge() {
 }
 
 /** `analysisId` also namespaces the panel ids, so two reports on one page never collide. */
-export default function Report({ events, status, onSelectTurn, restart, onOpenAnalysis, analysisOpen = false, analysisId = 'analise' }: Props) {
-  const [sel, setSel] = useState<number | null>(null);
+export default function Report({ events, status, onSelectTurn, restart, onOpenAnalysis, analysisOpen = false, analysisId = 'analise', initialSelected }: Props) {
+  const [sel, setSel] = useState<number | null>(initialSelected ?? null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const verdict = events.find((e) => e.type === 'verdict');
   const error = events.find((e) => e.type === 'error');
