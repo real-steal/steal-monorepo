@@ -3,7 +3,7 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Steal · QA Playground de Agentes",
+  title: "Steel · QA Playground de Agentes",
   description: "Teste o bot da sua loja contra clientes simulados por IA antes de ir para produção.",
 };
 

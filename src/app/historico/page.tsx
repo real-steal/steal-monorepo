@@ -1,7 +1,7 @@
 import HistoryList from "@/components/HistoryList";
 import SiteNav from "@/components/SiteNav";
 
-export const metadata = { title: "Histórico de testes · Steal" };
+export const metadata = { title: "Histórico de testes · Steel" };
 
 export default function HistoricoPage() {
   return (

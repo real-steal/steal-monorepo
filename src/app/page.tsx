@@ -146,7 +146,7 @@ export default function Home() {
       </main>
       <footer className="foot theme-paper">
         <div className="wrap">
-          <span>Steal · QA Playground de agentes · Hackathon Itapajé</span>
+          <span>Steel · QA Playground de agentes · Hackathon Itapajé</span>
           <span>O exemplo de laudo é ilustrativo.</span>
         </div>
       </footer>

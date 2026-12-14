@@ -5,7 +5,7 @@ import type { PersonaId, RunEvent, Severity, AnyStoreId, Verdict } from './types
 export type SavedCase = { version: 1; id: string; savedAt: string; persona: PersonaId; storeId: AnyStoreId; events: RunEvent[] };
 export type CaseStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-export const CASES_KEY = 'steal.cases.v1';
+export const CASES_KEY = 'steel.cases.v1';
 export const MAX_CASES = 30;
 
 function valid(c: unknown): c is SavedCase {
@@ -78,7 +78,7 @@ export function caseSummary(c: SavedCase): CaseSummary {
   return { verdict: v?.verdict ?? 'Incompleto', score: v?.score ?? 0, violationCount: violations.length, bySeverity, turns: c.events.filter((e) => e.type === 'message').length };
 }
 
-export const DELETED_KEY = 'steal.cases.deleted.v1';
+export const DELETED_KEY = 'steel.cases.deleted.v1';
 export const MAX_DELETED = 100;
 
 function readDeleted(storage: CaseStorage | undefined): string[] {

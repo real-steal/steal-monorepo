@@ -6,5 +6,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!run) return Response.json({ error: 'not found' }, { status: 404 });
   if (run.status !== 'done') return Response.json({ error: 'run not finished' }, { status: 409 });
   const file: CaseFile = { version: 1, persona: run.persona, storeId: run.storeId, recordedAt: new Date().toISOString(), events: run.events };
-  return Response.json(file, { headers: { 'Content-Disposition': `attachment; filename="steal-${run.id}.json"` } });
+  return Response.json(file, { headers: { 'Content-Disposition': `attachment; filename="steel-${run.id}.json"` } });
 }

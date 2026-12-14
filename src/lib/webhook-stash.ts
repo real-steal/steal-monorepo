@@ -1,5 +1,5 @@
 // The webhook URL may carry a token, so it travels from the setup form to /teste in sessionStorage, never in the query.
-const KEY = 'steal:webhook';
+const KEY = 'steel:webhook';
 
 export function stashWebhook(url: string): void {
   try {

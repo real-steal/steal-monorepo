@@ -4,8 +4,8 @@ export default function SiteNav() {
   return (
     <header className="nav theme-paper">
       <div className="wrap nav__in">
-        <Link href="/" className="logo" aria-label="Steal, início">
-          steal<i aria-hidden />
+        <Link href="/" className="logo" aria-label="Steel, início">
+          steel<i aria-hidden />
         </Link>
         <nav className="nav__links" aria-label="Seções">
           <Link href="/#como-funciona">Como funciona</Link>

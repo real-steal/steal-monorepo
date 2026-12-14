@@ -1,4 +1,4 @@
-# steal-playground
+# steel-playground
 
 Agent simulator: a simulated customer ("persona") talks to a store's sales bot, then code checks and an LLM judge audit the conversation against the store rules and issue a verdict (Aprovado, Reprovado or Incompleto) with a score and the violations. The UI is in pt-BR.
 

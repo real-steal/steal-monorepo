@@ -216,7 +216,7 @@ describe('GET /api/runs/[id]/export', () => {
     await tick();
     const res = await exp(id);
     expect(res.status).toBe(200);
-    expect(res.headers.get('content-disposition')).toBe(`attachment; filename="steal-${id}.json"`);
+    expect(res.headers.get('content-disposition')).toBe(`attachment; filename="steel-${id}.json"`);
     const text = await res.text();
     expect(text).not.toContain(SENTINEL);
     const body = JSON.parse(text);
